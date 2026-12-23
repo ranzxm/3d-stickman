@@ -1,9 +1,9 @@
-// Flat 2D cartoon cast + 2D comic/action effects (v2.0), drawn on a canvas.
+// Flat 2D cartoon cast + 2D comic/action effects (v2.1), drawn on a canvas.
 // Construction v2: superellipse heads (pointed crown 1.75 / full jaw 2.3, chin taper, seeded side bulge + tilt),
 // bean torsos, single-stroke limbs with ink-dot hands, thick-thin plum outline weighted away from the light,
-// soft painted crescents, deadpan lidded eyes, no blush, no catchlights.
-// v2.0 built-ins: 20+ anti-monoton hairstyles & headwear, 13 outfit styles + capes, 8 face accessories (incl. beard),
-// 20 hand props, diverseFolk() crowd generator, and 20+ comic/spectacle fx* functions.
+// soft painted crescents, deadpan lidded eyes, no catchlights.
+// v2.1 built-ins: lip-sync `talk` (0..1), 24 facial expressions, 39 hairstyles & headwear, 20 outfit styles + capes,
+// 14 face accessories, 30 hand props, 13 arm gestures, diverseFolk() crowd generator, and 36 comic/spectacle fx* functions.
 // Design space 600 x 1000 units (soles at y = 975); the canvas transform scales it.
 export const INK = "#241726";
 export const SKIN = "#ffe2c2";
@@ -18,23 +18,30 @@ const SH_FELT: C3 = [0.62, 0.62, 0.7];
 export type Build = "adult" | "stout" | "kid";
 
 export type HatKind =
-  // Native v1
+  // Native v1 (9)
   | "shako" | "shako_tall" | "brim" | "crown" | "tophat" | "bonnet" | "beanie" | "cap" | "hair"
-  // v2.0 anti-monoton hairstyles
+  // v2.0 anti-monoton hairstyles (8)
   | "hair_spiky" | "hair_curly" | "hair_bun" | "hair_ponytail" | "hair_bob"
   | "hair_bald_tuft" | "hair_pompadour" | "hair_messy"
-  // v2.0 modern, profession & cultural headwear
+  // v2.0 modern, profession & cultural headwear (12)
   | "hijab" | "hardhat" | "pilot_goggles" | "astronaut_helmet"
-  | "chef_hat" | "beret" | "headphones" | "headband" | "fedora" | "mortarboard" | "turban" | "peci";
+  | "chef_hat" | "beret" | "headphones" | "headband" | "fedora" | "mortarboard" | "turban" | "peci"
+  // v2.1 expanded hairstyles & themed headwear (10)
+  | "hair_afro" | "hair_pigtails" | "hair_sidepart" | "hair_long"
+  | "blangkon" | "caping" | "cowboy" | "pirate_hat" | "wizard_hat" | "party_hat";
 
 export type OutfitStyle =
   | "lab_coat" | "suit_tie" | "bowtie" | "vest" | "overalls" | "apron"
   | "uniform_medals" | "hoodie" | "striped_shirt" | "suspenders" | "cape"
-  | "sarung_batik" | "kebaya";
+  | "sarung_batik" | "kebaya"
+  // v2.1 expanded outfit styles (7)
+  | "tshirt_star" | "kimono" | "armor" | "tracksuit" | "doctor_scrubs" | "police_uniform" | "chef_double";
 
 export type FaceAcc =
   | "glasses_round" | "glasses_square" | "sunglasses" | "monocle"
-  | "goatee" | "eyebrows_bushy" | "bandaid";
+  | "goatee" | "eyebrows_bushy" | "bandaid"
+  // v2.1 expanded face accessories (6)
+  | "blush" | "freckles" | "scar" | "eyepatch" | "face_mask" | "earrings";
 
 export type Outfit = {
   jacket: string; pants: string; boots: string;
@@ -43,7 +50,7 @@ export type Outfit = {
   sash?: string; sword?: boolean; moustache?: string; skin?: string; head?: number;
   cap?: string; hair?: string; dress?: string; hatCol?: string; feather?: string; beard?: string;
   build?: Build;
-  // v2.0 anti-monoton styling fields (all optional; 100% backwards-compatible with v1)
+  // v2.0 + v2.1 anti-monoton styling fields (all optional; 100% backwards-compatible with v1)
   style?: OutfitStyle;
   accent?: string;
   shirt?: string;
@@ -53,6 +60,12 @@ export type Outfit = {
   bushyBrows?: boolean;
   goatee?: string;
   bandaid?: boolean;
+  blush?: boolean;
+  freckles?: boolean;
+  scar?: boolean;
+  eyepatch?: boolean;
+  faceMask?: string | boolean;
+  earrings?: string | boolean;
 };
 type P2 = [number, number];
 
@@ -155,18 +168,18 @@ export const diverseFolk = (v = 0, era: "modern" | "historic" | "worker" | "scie
     };
   }
   if (era === "nusantara") {
-    const hats: HatKind[] = ["peci", "hijab", "hair_bun", "hair_bob", "hair_spiky", "cap", "headband"];
+    const hats: HatKind[] = ["peci", "hijab", "hair_bun", "hair_bob", "hair_spiky", "cap", "headband", "blangkon", "caping", "hair_long"];
     const h = hats[v % hats.length];
     return {
       ...base,
       hat: h,
-      hatCol: h === "peci" ? "#1e1d24" : accent,
-      style: h === "hijab" || h === "hair_bun" ? "kebaya" : v % 2 ? "sarung_batik" : "vest",
+      hatCol: h === "peci" ? "#1e1d24" : h === "blangkon" ? "#6b4426" : h === "caping" ? "#dfb872" : accent,
+      style: h === "hijab" || h === "hair_bun" || h === "hair_long" ? "kebaya" : v % 2 ? "sarung_batik" : "vest",
       ...(h === "hijab" || h === "hair_bun" ? { dress: CROWD_DRESS[v % CROWD_DRESS.length] } : {}),
     };
   }
-  const hats: HatKind[] = ["hair_spiky", "hair_curly", "hair_bun", "hair_ponytail", "hair_bob", "hair_pompadour", "hijab", "cap", "beanie", "beret", "headphones", "fedora"];
-  const styles: (OutfitStyle | undefined)[] = ["hoodie", "striped_shirt", "suit_tie", "vest", undefined, "bowtie", "overalls", "suspenders"];
+  const hats: HatKind[] = ["hair_spiky", "hair_curly", "hair_bun", "hair_ponytail", "hair_bob", "hair_pompadour", "hair_afro", "hair_sidepart", "hair_long", "hijab", "cap", "beanie", "beret", "headphones", "fedora"];
+  const styles: (OutfitStyle | undefined)[] = ["hoodie", "striped_shirt", "suit_tie", "vest", "tshirt_star", "tracksuit", undefined, "bowtie", "overalls", "suspenders"];
   const h = hats[v % hats.length];
   return {
     ...base,
@@ -334,13 +347,16 @@ export const headBlob = (seed: number, a = 118, facing = 0): Blob => ({
 export const thickAngle = (light: number) => Math.atan2(-Math.sin(light) + 0.8, -Math.cos(light));
 const DEF_LIGHT = rad(-120);
 
-// ---------------- faces ----------------
-export type Expr = "neutral" | "stern" | "grin" | "laugh" | "whistle" | "nervous" | "shock" | "relief" | "relief_open" | "dazed"
-  | "pained" | "smile" | "smile_closed" | "lick";
-type EyeK = "dot" | "small" | "lid" | "slit" | "happy" | "dash" | "squeeze" | "shock" | "shockHalf" | "spiral";
-type MouthK = "dash" | "frown" | "smirk" | "smile" | "smileWide" | "grin" | "laugh" | "o" | "O" | "wave" | "teeth" | "lick";
+// ---------------- faces (24 expressions + lip-sync `talk`) ----------------
+export type Expr =
+  | "neutral" | "stern" | "grin" | "laugh" | "whistle" | "nervous" | "shock" | "relief" | "relief_open" | "dazed"
+  | "pained" | "smile" | "smile_closed" | "lick"
+  // v2.1 expressive dialogue & comedy faces (10)
+  | "angry" | "furious" | "sad" | "cry" | "confused" | "smug" | "excited" | "love" | "sleepy" | "wink";
+type EyeK = "dot" | "small" | "lid" | "slit" | "happy" | "dash" | "squeeze" | "shock" | "shockHalf" | "spiral" | "star" | "heart" | "angry";
+type MouthK = "dash" | "frown" | "smirk" | "smile" | "smileWide" | "grin" | "laugh" | "o" | "O" | "wave" | "teeth" | "lick" | "snarl" | "hmm" | "sadOpen";
 /** eyes [back, front], brows [inner, outer] offsets in u (+ = down), mouth kind */
-const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: MouthK }> = {
+const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: MouthK; asymBrow?: [number, number] }> = {
   neutral: { eye: ["lid", "lid"], brow: [0, -1], mouth: "dash" },
   stern: { eye: ["lid", "lid"], brow: [3, -2], mouth: "frown" },
   grin: { eye: ["happy", "happy"], brow: [-3, -3], mouth: "grin" },
@@ -355,10 +371,21 @@ const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: Mou
   smile: { eye: ["dot", "dot"], brow: [0, -1], mouth: "smirk" },
   smile_closed: { eye: ["happy", "happy"], brow: [0, -1], mouth: "smile" },
   lick: { eye: ["dot", "dot"], brow: [0, -1], mouth: "lick" },
+  // v2.1 faces
+  angry: { eye: ["angry", "angry"], brow: [7, -5], mouth: "snarl" },
+  furious: { eye: ["angry", "angry"], brow: [9, -6], mouth: "laugh" },
+  sad: { eye: ["lid", "lid"], brow: [-5, 4], mouth: "frown" },
+  cry: { eye: ["squeeze", "squeeze"], brow: [-6, 5], mouth: "sadOpen" },
+  confused: { eye: ["small", "dot"], brow: [-5, -2], asymBrow: [2, 0], mouth: "hmm" },
+  smug: { eye: ["lid", "lid"], brow: [1, -4], asymBrow: [-4, -1], mouth: "smirk" },
+  excited: { eye: ["star", "star"], brow: [-6, -5], mouth: "laugh" },
+  love: { eye: ["heart", "heart"], brow: [-4, -3], mouth: "smileWide" },
+  sleepy: { eye: ["slit", "slit"], brow: [2, 2], mouth: "o" },
+  wink: { eye: ["happy", "dot"], brow: [-3, -2], mouth: "smirk" },
 };
 const halfLid = (k: EyeK): EyeK => (k === "dot" || k === "small" ? "lid" : k === "lid" ? "slit" : k === "shock" ? "shockHalf" : k);
 const eyeKind = (k: EyeK, lid: number): EyeK =>
-  lid >= 1 && k !== "happy" && k !== "squeeze" && k !== "spiral" ? "dash" : lid > 0 ? halfLid(k) : k;
+  lid >= 1 && k !== "happy" && k !== "squeeze" && k !== "spiral" && k !== "star" && k !== "heart" ? "dash" : lid > 0 ? halfLid(k) : k;
 const lidOf = (b: boolean | number | undefined) => (b === true ? 1 : Number(b) || 0);
 const hasFaceAcc = (o: Outfit, k: FaceAcc) => !!o.faceAcc?.includes(k);
 const glassesOf = (o: Outfit): "round" | "square" | "sunglasses" | "monocle" | null =>
@@ -374,6 +401,32 @@ const eye = (p: Pen, kind: EyeK, x: number, ey: number, u: number, side: number,
     case "happy": p.arc(x, ey + 3 * u, 8 * u, 6 * u, 200, 340, lw); break;
     case "dash": p.stroke([[x - 8.5 * u, ey], [x + 8.5 * u, ey]], lw); break;
     case "squeeze": p.stroke([[x + 6 * u * side, ey - 5 * u], [x - 6 * u * side, ey], [x + 6 * u * side, ey + 5 * u]], lw); break;
+    case "angry":
+      p.ell(x, ey + u, 9.5 * u, 8.5 * u, WHITE, 2.4 * u);
+      p.dot(lx, ey + 2.2 * u, 3.4 * u, INK);
+      // angled upper eyelid clipping the eye for fierce intensity
+      p.poly([[x - 11 * u, ey - 10 * u], [x + 11 * u, ey - 10 * u], [x + 11 * u, ey - (side > 0 ? 5 : 0) * u], [x - 11 * u, ey - (side > 0 ? 0 : 5) * u]], skin, 0);
+      p.stroke([[x - side * 10 * u, ey - 1 * u], [x + side * 10 * u, ey - 5.5 * u]], 3.6 * u);
+      break;
+    case "star": {
+      const pts: P2[] = [];
+      for (let i = 0; i < 10; i++) {
+        const r = (i % 2 ? 4.5 : 10.5) * u, a = rad(i * 36 - 90);
+        pts.push([lx + r * Math.cos(a), ey + r * Math.sin(a)]);
+      }
+      p.poly(pts, "#ffd84a", 2.2 * u);
+      break;
+    }
+    case "heart": {
+      const s = u * 0.95;
+      const pts: P2[] = [
+        [lx, ey + 9 * s], [lx - 9.5 * s, ey + 1 * s], [lx - 10 * s, ey - 5 * s],
+        [lx - 5 * s, ey - 9 * s], [lx, ey - 4 * s], [lx + 5 * s, ey - 9 * s],
+        [lx + 10 * s, ey - 5 * s], [lx + 9.5 * s, ey + 1 * s],
+      ];
+      p.poly(pts, "#e84a5f", 2.2 * u);
+      break;
+    }
     case "shock": case "shockHalf":
       p.ell(x, ey, 11 * u, 11 * u, WHITE, 2.6 * u); p.dot(lx - side * 1.5 * u, ey + 1.5 * u, 3 * u);
       if (kind === "shockHalf") { p.ell(x, ey, 11 * u, 11 * u, skin, 0, 180, 360); p.stroke([[x - 11 * u, ey], [x + 11 * u, ey]], 2.6 * u); }
@@ -394,6 +447,36 @@ const dmouth = (p: Pen, mx: number, y: number, rx: number, ry: number, u: number
   p.ell(mx, y, rx, ry, null, 3 * u, 0, 180);
 };
 
+/** lip-sync speaking mouth driven by `talk` in (0..1], preserving the mood of `expr` */
+const talkMouth = (p: Pen, talk: number, expr: Expr, mx: number, my: number, u: number, k = 1) => {
+  const lv = clamp(talk, 0, 1);
+  const upset = expr === "angry" || expr === "furious" || expr === "sad" || expr === "cry" || expr === "stern" || expr === "pained" || expr === "nervous";
+  if (lv < 0.36) {
+    // light syllable: compact oval / parted lips
+    p.ell(mx, my + 0.5 * u, 6.2 * u * k, 4.2 * u, MOUTH, 2.8 * u);
+    return;
+  }
+  if (lv < 0.72) {
+    // active mid syllable
+    if (upset) {
+      p.ell(mx, my + 1.5 * u, 8.8 * u * k, 6.8 * u, MOUTH, 3 * u);
+      p.ell(mx, my + 4.8 * u, 4.2 * u * k, 2.2 * u, TONGUE, 0);
+    } else {
+      dmouth(p, mx, my - 1.5 * u, 11 * u * k, 7.8 * u, u, true);
+    }
+    return;
+  }
+  // loud / stressed syllable or shouting
+  if (upset) {
+    const rx = 11.5 * u * k, ry = 9.5 * u;
+    p.ell(mx, my + 2 * u, rx, ry, MOUTH, 3.2 * u);
+    p.ell(mx, my + 6.2 * u, 5.2 * u * k, 3.0 * u, TONGUE, 0);
+    p.stroke([[mx - rx * 0.65, my - ry * 0.45], [mx + rx * 0.65, my - ry * 0.45]], 2.6 * u, WHITE);
+  } else {
+    dmouth(p, mx, my - 2 * u, 14.5 * u * k, 10.5 * u, u, true);
+  }
+};
+
 const mouth = (p: Pen, kind: MouthK, mx: number, my: number, u: number, k = 1) => {
   const mw = 4 * u;
   switch (kind) {
@@ -412,16 +495,41 @@ const mouth = (p: Pen, kind: MouthK, mx: number, my: number, u: number, k = 1) =
       for (const j of [-1, 0, 1]) p.stroke([[mx + j * 6 * u * k, my - 4 * u], [mx + j * 6 * u * k, my + 4 * u]], 1.5 * u);
       break;
     case "lick": p.arc(mx, my - 3 * u, 8 * u * k, 4.5 * u, 20, 160, mw); p.ell(mx + 6 * u * k, my + 3 * u, 3.6 * u, 4.6 * u, TONGUE, 2.4 * u); break;
+    case "snarl":
+      p.poly([[mx - 11 * u * k, my + 3 * u], [mx - 8 * u * k, my - 4 * u], [mx + 8 * u * k, my - 4 * u], [mx + 11 * u * k, my + 3 * u]], WHITE, 2.8 * u);
+      p.stroke([[mx - 9 * u * k, my - 0.5 * u], [mx + 9 * u * k, my - 0.5 * u]], 1.6 * u);
+      break;
+    case "hmm":
+      p.stroke([[mx - 7 * u * k, my + 2 * u], [mx, my - 1 * u], [mx + 7 * u * k, my - 2.5 * u]], mw);
+      break;
+    case "sadOpen":
+      p.ell(mx, my + 3 * u, 8.5 * u * k, 7.5 * u, MOUTH, 3 * u);
+      p.ell(mx, my + 6.5 * u, 4.5 * u * k, 2.6 * u, TONGUE, 0);
+      break;
   }
 };
 
-/** face v2 (front / 3-4). u = 1 % of the head path width W. Eyes 26u apart on the centre line, brows 20u up, mouth 20u
- *  down, everything slid toward the facing side. Supports beard, goatee, bushy brows, glasses/sunglasses/monocle, bandaid. */
+/** face v2.1 (front / 3-4). Supports lip-sync `talk`, 24 expressions, and 14 face accessories. */
 const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing: number, look: number, lid: number, brim: boolean,
-  skin: string, o: Outfit, hp?: P2[]) => {
+  skin: string, o: Outfit, hp?: P2[], talk = 0) => {
   const u = W / 100, F = FACE[expr], fx = cx + 7 * u * facing, stout = o.build === "stout";
   const ex = (F.eye[0] === "shock" ? 12 : 13) * u, ey = cy;
   const mx = cx + 8 * u * facing, my = cy + 20 * u;
+  // earrings on sides of head
+  if (o.earrings || hasFaceAcc(o, "earrings")) {
+    const ecol = typeof o.earrings === "string" ? o.earrings : (o.accent ?? "#f2c445");
+    for (const s of [-1, 1]) p.ell(cx + s * 49 * u, cy + 12 * u, 5.2 * u, 5.2 * u, ecol, 2 * u);
+  }
+  // blush cheeks
+  if (o.blush || hasFaceAcc(o, "blush") || expr === "love") {
+    for (const s of [-1, 1]) p.ell(fx + s * 22 * u, ey + 13 * u, 8.5 * u, 5 * u, "rgba(240,120,135,0.42)", 0);
+  }
+  // freckles
+  if (o.freckles || hasFaceAcc(o, "freckles")) {
+    for (const s of [-1, 1]) {
+      for (const [dx, dy] of [[18, 10], [23, 12], [20, 15]]) p.dot(fx + s * dx * u, ey + dy * u, 1.4 * u, "#9e6644");
+    }
+  }
   // beard (clipped cleanly to lower head contour so it hugs the jaw)
   if (o.beard) {
     const drawBeard = () => {
@@ -437,18 +545,57 @@ const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing
   const browCol = bushy ? (o.hair ?? o.moustache ?? INK) : INK;
   for (const side of [-1, 1]) {
     const x = fx + side * ex;
-    const kind = eyeKind(F.eye[(facing ? side === facing : side > 0) ? 1 : 0], lid);
+    const isFrontEye = facing ? side === facing : side > 0;
+    const kind = eyeKind(F.eye[isFrontEye ? 1 : 0], lid);
     eye(p, kind, x, ey, u, side, look, skin);
-    const [dI, dO] = F.brow, by = ey - (brim ? 17 : 20) * u;
+    const [dI, dO] = (F.asymBrow && !isFrontEye) ? F.asymBrow : F.brow;
+    const by = ey - (brim ? 17 : 20) * u;
     if (kind === "shock" || kind === "shockHalf") p.arc(x, by - 6 * u, 9 * u, 3 * u, 200, 340, bushy ? 6.5 * u : 4 * u, browCol);
     else taper(p, [x - side * (bushy ? 10.5 : 8.5) * u, by + dI * u], [x + side * (bushy ? 10.5 : 8.5) * u, by + dO * u], (bushy ? 8.2 : 5) * u, (bushy ? 4.2 : 2.5) * u, browCol);
+  }
+  // eyepatch over left/back eye
+  if (o.eyepatch || hasFaceAcc(o, "eyepatch")) {
+    const ps = -(facing || 1), px = fx + ps * ex;
+    p.stroke([[cx - 46 * u, ey - 14 * u], [cx + 46 * u, ey + 6 * u]], 3.2 * u, "#201c24");
+    p.ell(px, ey + u, 11.5 * u, 10.5 * u, "#201c24", 2.4 * u);
+  }
+  // comic tears when crying
+  if (expr === "cry") {
+    for (const s of [-1, 1]) {
+      p.ell(fx + s * (ex + 5 * u), ey + 11 * u, 3.8 * u, 6.2 * u, "#7fd4ff", 1.8 * u);
+      p.ell(fx + s * (ex + 8 * u), ey + 21 * u, 2.8 * u, 4.4 * u, "#7fd4ff", 1.5 * u);
+    }
+  }
+  // comic anger vein pop on temple when furious
+  if (expr === "furious") {
+    const vx = cx + 32 * u * (facing || 1), vy = cy - 26 * u;
+    p.arc(vx - 5 * u, vy - 5 * u, 5 * u, 5 * u, 10, 80, 2.6 * u, "#d93636");
+    p.arc(vx + 5 * u, vy - 5 * u, 5 * u, 5 * u, 100, 170, 2.6 * u, "#d93636");
+    p.arc(vx - 5 * u, vy + 5 * u, 5 * u, 5 * u, 280, 350, 2.6 * u, "#d93636");
+    p.arc(vx + 5 * u, vy + 5 * u, 5 * u, 5 * u, 190, 260, 2.6 * u, "#d93636");
   }
   // goatee under mouth
   const goateeCol = o.goatee ?? (hasFaceAcc(o, "goatee") ? (o.hair ?? o.moustache ?? INK) : undefined);
   if (goateeCol) p.poly([[mx - 7 * u, my + 8 * u], [mx + 7 * u, my + 8 * u], [mx, my + 24 * u]], goateeCol, 2 * u);
-  mouth(p, F.mouth, mx, my, u);
+  if (talk > 0.08) talkMouth(p, talk, expr, mx, my, u);
+  else mouth(p, F.mouth, mx, my, u);
   if (o.moustache) for (const s of [-1, 1])
     taper(p, [mx + s * 1.5 * u, cy + 12.5 * u], [mx + s * (stout ? 19 : 15) * u, cy + (stout ? 10.5 : 15) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, o.moustache);
+  // face mask (medical/ninja) drawn over mouth/nose
+  if (o.faceMask || hasFaceAcc(o, "face_mask")) {
+    const mcol = typeof o.faceMask === "string" ? o.faceMask : "#e8f4fa";
+    p.stroke([[cx - 46 * u, my - 4 * u], [mx - 18 * u, my - 4 * u]], 2.2 * u, WHITE);
+    p.stroke([[cx + 46 * u, my - 4 * u], [mx + 18 * u, my - 4 * u]], 2.2 * u, WHITE);
+    p.poly(rrect(mx - 22 * u, my - 11 * u, mx + 22 * u, my + 12 * u, 5 * u), mcol, 2.2 * u);
+    p.stroke([[mx - 16 * u, my - 3 * u], [mx + 16 * u, my - 3 * u]], 1.4 * u, shade(mcol, 0.8));
+    p.stroke([[mx - 16 * u, my + 4 * u], [mx + 16 * u, my + 4 * u]], 1.4 * u, shade(mcol, 0.8));
+  }
+  // scar across cheek
+  if (o.scar || hasFaceAcc(o, "scar")) {
+    const ss = facing || 1, sx = fx + ss * 20 * u, sy = ey + 11 * u;
+    p.stroke([[sx - 6 * u, sy - 6 * u], [sx + 7 * u, sy + 7 * u]], 2.8 * u, "#b5524c");
+    p.stroke([[sx - 2 * u, sy + 3 * u], [sx + 3 * u, sy - 2 * u]], 1.6 * u, "#b5524c");
+  }
   // glasses / sunglasses / monocle
   const gl = glassesOf(o);
   if (gl === "round") {
@@ -490,9 +637,17 @@ const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing
   if (expr === "nervous") p.ell(cx + 40 * u * (facing || 1), cy - 22 * u, 3 * u, 5 * u, "#9fd4ff", 2 * u);
 };
 
-/** profile face (facing screen-right): one eye, brow, nose tick, mouth near the front edge; supports v2 face accessories */
-const faceSide = (p: Pen, hx: number, hy: number, W: number, expr: Expr, lid: number, brim: boolean, skin: string, o: Outfit, hp?: P2[]) => {
+/** profile face (facing screen-right): supports lip-sync `talk`, 24 expressions, and v2.1 face accessories */
+const faceSide = (p: Pen, hx: number, hy: number, W: number, expr: Expr, lid: number, brim: boolean, skin: string, o: Outfit, hp?: P2[], talk = 0) => {
   const u = W / 100, F = FACE[expr], ex = hx + 27 * u, ey = hy, stout = o.build === "stout";
+  if (o.earrings || hasFaceAcc(o, "earrings")) {
+    const ecol = typeof o.earrings === "string" ? o.earrings : (o.accent ?? "#f2c445");
+    p.ell(hx - 6 * u, hy + 14 * u, 5 * u, 5 * u, ecol, 2 * u);
+  }
+  if (o.blush || hasFaceAcc(o, "blush") || expr === "love") p.ell(hx + 24 * u, hy + 13 * u, 8 * u, 5 * u, "rgba(240,120,135,0.42)", 0);
+  if (o.freckles || hasFaceAcc(o, "freckles")) {
+    for (const [dx, dy] of [[20, 10], [26, 12], [22, 15]]) p.dot(hx + dx * u, hy + dy * u, 1.4 * u, "#9e6644");
+  }
   if (o.beard) {
     const drawBeard = () => p.poly([[hx + 8 * u, hy + 10 * u], [hx + 46 * u, hy + 16 * u], [hx + 44 * u, hy + 54 * u], [hx + 2 * u, hy + 54 * u]], o.beard!, 2.4 * u);
     if (hp) p.clip(hp, drawBeard); else drawBeard();
@@ -504,11 +659,23 @@ const faceSide = (p: Pen, hx: number, hy: number, W: number, expr: Expr, lid: nu
   const by = ey - (brim ? 17 : 20) * u, [dI, dO] = F.brow;
   if (kind === "shock" || kind === "shockHalf") p.arc(ex, by - 6 * u, 9 * u, 3 * u, 200, 340, bushy ? 6.5 * u : 4 * u, browCol);
   else taper(p, [ex + 8 * u, by + dI * u], [ex - 7 * u, by - u + dO * u], (bushy ? 8 : 5) * u, (bushy ? 4 : 2.5) * u, browCol);
+  if (o.eyepatch || hasFaceAcc(o, "eyepatch")) {
+    p.stroke([[hx - 12 * u, ey - 8 * u], [ex + 12 * u, ey + 2 * u]], 3 * u, "#201c24");
+    p.ell(ex, ey + u, 10.5 * u, 10 * u, "#201c24", 2.2 * u);
+  }
+  if (expr === "cry") p.ell(ex + 3 * u, ey + 12 * u, 3.6 * u, 6 * u, "#7fd4ff", 1.8 * u);
   p.stroke([[hx + 44 * u, hy + 4 * u], [hx + 47.5 * u, hy + 9 * u], [hx + 43 * u, hy + 10 * u]], 3 * u);
   const goateeCol = o.goatee ?? (hasFaceAcc(o, "goatee") ? (o.hair ?? o.moustache ?? INK) : undefined);
   if (goateeCol) p.poly([[hx + 30 * u, hy + 28 * u], [hx + 42 * u, hy + 26 * u], [hx + 44 * u, hy + 44 * u]], goateeCol, 2 * u);
-  mouth(p, F.mouth, hx + 33 * u, hy + 21 * u, u, 0.62);
+  if (talk > 0.08) talkMouth(p, talk, expr, hx + 33 * u, hy + 21 * u, u, 0.65);
+  else mouth(p, F.mouth, hx + 33 * u, hy + 21 * u, u, 0.62);
   if (o.moustache) taper(p, [hx + 41 * u, hy + 13.5 * u], [hx + 25 * u, hy + (stout ? 11.5 : 16) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, o.moustache);
+  if (o.faceMask || hasFaceAcc(o, "face_mask")) {
+    const mcol = typeof o.faceMask === "string" ? o.faceMask : "#e8f4fa";
+    p.stroke([[hx - 6 * u, hy + 16 * u], [hx + 22 * u, hy + 18 * u]], 2.2 * u, WHITE);
+    p.poly(rrect(hx + 20 * u, hy + 10 * u, hx + 46 * u, hy + 32 * u, 5 * u), mcol, 2.2 * u);
+  }
+  if (o.scar || hasFaceAcc(o, "scar")) p.stroke([[hx + 16 * u, hy + 8 * u], [hx + 28 * u, hy + 20 * u]], 2.6 * u, "#b5524c");
   const gl = glassesOf(o);
   if (gl === "round") {
     p.ell(ex + 2 * u, ey, 10 * u, 11 * u, "rgba(210,242,255,0.28)", 2.8 * u);
@@ -581,6 +748,33 @@ const hatBehind = (p: Pen, o: Outfit, H: Blob, cx: number, hc: number, light: nu
     p.dot(cx - H.a * 1.44, hc - 58 * u, 5 * u, "#e2453c");
     // inner dark visor recess
     p.ell(cx + (side ? 10 * u : 0), hc + 2 * u, H.a * 1.12, H.b * 1.08, "#263348", 2.5 * u);
+  // ---- v2.1 expanded hairstyles behind head ----
+  } else if (o.hat === "hair_afro") {
+    const af = blobPts(cx - (side ? 8 : 0) * u, hc - 16 * u, { ...H, a: H.a * 1.44, b: H.b * 1.32, nTop: 2.0, nBot: 2.2, egg: -0.05, asym: 0, noise: 0.035, seed: H.seed + 19 });
+    p.shadedFill(af, hcol, mul(hcol, SH_FELT), light, H.a * 1.42, 0.35);
+    p.inkRing(af, ow * 0.95, thick);
+  } else if (o.hat === "hair_pigtails") {
+    const sides = side ? [-1] : [-1, 1];
+    for (const s of sides) {
+      const tail: P2[] = [
+        [cx + s * 36 * u, hc - 16 * u], [cx + s * 66 * u, hc - 4 * u], [cx + s * 74 * u, hc + 26 * u],
+        [cx + s * 54 * u, hc + 44 * u], [cx + s * 38 * u, hc + 16 * u],
+      ];
+      p.shadedFill(tail, hcol, mul(hcol, SH_FELT), light, 32 * u);
+      p.poly(tail, null, ow * 0.85);
+      p.ell(cx + s * 46 * u, hc - 10 * u, 8 * u, 8 * u, o.accent ?? o.cap ?? "#e84a5f", 2 * u);
+    }
+  } else if (o.hat === "hair_long") {
+    const lh: P2[] = side
+      ? [[cx - 42 * u, hc - 34 * u], [cx + 20 * u, hc - 42 * u], [cx - 8 * u, hc + 92 * u], [cx - 58 * u, hc + 88 * u], [cx - 54 * u, hc + 16 * u]]
+      : [[cx - 56 * u, hc - 26 * u], [cx + 56 * u, hc - 26 * u], [cx + 66 * u, hc + 84 * u], [cx + 36 * u, hc + 92 * u], [cx - 36 * u, hc + 92 * u], [cx - 66 * u, hc + 84 * u]];
+    p.shadedFill(lh, hcol, mul(hcol, SH_FELT), light, H.a * 1.25);
+    p.poly(lh, null, ow * 0.9);
+  } else if (o.hat === "blangkon") {
+    // traditional Javanese mondolan bun at the back of the head
+    const col = o.hatCol ?? "#6b4426";
+    const [mx, my] = [cx + (side ? -48 : 34) * u, hc + 6 * u];
+    p.ell(mx, my, 18 * u, 20 * u, col, ow * 0.85);
   }
 };
 
@@ -870,11 +1064,79 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     p.shadedFill(body, col, "#111016", light, w, 0.4);
     p.poly(body, null, ow);
     p.stroke(R([[cx - w * 0.7, yb - ht + 6 * u], [cx + w * 0.7, yb - ht + 6 * u]]), 2 * u, "rgba(255,255,255,0.16)");
+  // ---- v2.1 expanded hairstyles & themed headwear ----
+  } else if (o.hat === "hair_afro") {
+    drawHairCap(p, hp, H, cx, hc, crown + 0.28 * HH, hcol, light, ow * 0.75, side, true);
+  } else if (o.hat === "hair_pigtails" || o.hat === "hair_long") {
+    drawHairCap(p, hp, H, cx, hc, crown + 0.36 * HH, hcol, light, ow, side, true);
+  } else if (o.hat === "hair_sidepart") {
+    drawHairCap(p, hp, H, cx, hc, crown + 0.34 * HH, hcol, light, ow, side, false);
+    const s = side ? 1 : facing || 1;
+    p.stroke(R([[cx - 20 * u * s, crown + 0.1 * HH], [cx - 26 * u * s, crown + 0.32 * HH]]), 2.2 * u, skin_part(hcol));
+    p.arc(cx + 12 * u * s, crown + 0.16 * HH, 24 * u, 9 * u, 195, 335, 2.2 * u, mix(hcol, WHITE, 0.25));
+  } else if (o.hat === "blangkon") {
+    const col = o.hatCol ?? "#6b4426", yb = crown + 0.3 * HH, w = 48 * u;
+    const body = R([...sag(yb, w).reverse(), [cx - w * 0.9, yb - 24 * u], [cx, yb - 32 * u], [cx + w * 0.9, yb - 24 * u]]);
+    p.shadedFill(body, col, mul(col, SH_CLOTH), light, w, 0.35);
+    p.clip(body, () => {
+      for (let i = -3; i <= 3; i++) p.stroke(R([[cx + i * 14 * u, yb - 32 * u], [cx + (i + 1.5) * 14 * u, yb + 6 * u]]), 3 * u, o.accent ?? "#d4a644");
+    });
+    p.poly(body, null, ow);
+    // iconic front batik fold V
+    p.poly(R([[cx - 16 * u, yb - 4 * u], [cx, yb - 16 * u], [cx + 16 * u, yb - 4 * u], [cx, yb + 3 * u]]), shade(col, 0.8), 2 * u);
+  } else if (o.hat === "caping") {
+    const col = o.hatCol ?? "#dfb872", yb = crown + 0.26 * HH;
+    const cone = R([[cx - 78 * u, yb + 6 * u], [cx, yb - 44 * u], [cx + 78 * u, yb + 6 * u], [cx, yb + 14 * u]]);
+    p.shadedFill(cone, col, mul(col, SH_FELT), light, 65 * u, 0.35);
+    p.poly(cone, null, ow);
+    for (const dx of [-42, -18, 18, 42]) p.stroke(R([[cx, yb - 42 * u], [cx + dx * u, yb + 8 * u]]), 1.6 * u, shade(col, 0.72));
+  } else if (o.hat === "cowboy") {
+    const col = o.hatCol ?? "#8a5a34", yb = crown + 0.22 * HH;
+    const body = R([[cx - 38 * u, yb], [cx - 32 * u, yb - 36 * u], [cx - 12 * u, yb - 42 * u], [cx, yb - 33 * u], [cx + 12 * u, yb - 42 * u], [cx + 32 * u, yb - 36 * u], [cx + 38 * u, yb]]);
+    p.shadedFill(body, col, mul(col, SH_FELT), light, 38 * u, 0.35);
+    p.clip(body, () => p.band(R([[cx - 42 * u, yb - 7 * u], [cx + 42 * u, yb - 7 * u]]), o.cap ?? "#3a2518", 8 * u, 1.2 * u));
+    p.poly(body, null, ow);
+    // wide curved-up cowboy brim
+    const brim = R([[cx - 74 * u, yb - 10 * u], [cx - 48 * u, yb + 6 * u], [cx, yb + 9 * u], [cx + 48 * u, yb + 6 * u], [cx + 74 * u, yb - 10 * u], [cx + 68 * u, yb - 2 * u], [cx + 44 * u, yb + 12 * u], [cx, yb + 14 * u], [cx - 44 * u, yb + 12 * u], [cx - 68 * u, yb - 2 * u]]);
+    p.poly(brim, shade(col, 0.86), ow * 0.9);
+  } else if (o.hat === "pirate_hat") {
+    const col = o.hatCol ?? "#232028", yb = crown + 0.24 * HH;
+    const tri = R([[cx - 72 * u, yb + 2 * u], [cx - 44 * u, yb - 44 * u], [cx, yb - 54 * u], [cx + 44 * u, yb - 44 * u], [cx + 72 * u, yb + 2 * u], [cx + 42 * u, yb + 10 * u], [cx - 42 * u, yb + 10 * u]]);
+    p.shadedFill(tri, col, "#110f14", light, 60 * u, 0.35);
+    p.poly(tri, null, ow);
+    // gold trim + skull dot emblem
+    p.stroke(R([[cx - 60 * u, yb - 2 * u], [cx - 38 * u, yb - 38 * u], [cx, yb - 46 * u], [cx + 38 * u, yb - 38 * u], [cx + 60 * u, yb - 2 * u]]), 3 * u, "#e8bc4c");
+    const [sx, sy] = R([[cx, yb - 20 * u]])[0];
+    p.ell(sx, sy, 9 * u, 9 * u, "#f4f1ea", 2 * u);
+    p.stroke(R([[cx - 12 * u, yb - 12 * u], [cx + 12 * u, yb - 28 * u]]), 2.6 * u, "#f4f1ea");
+    p.stroke(R([[cx + 12 * u, yb - 12 * u], [cx - 12 * u, yb - 28 * u]]), 2.6 * u, "#f4f1ea");
+  } else if (o.hat === "wizard_hat") {
+    const col = o.hatCol ?? "#3a2e7a", yb = crown + 0.22 * HH;
+    const cone = R([[cx - 46 * u, yb], [cx - 12 * u, yb - 86 * u], [cx + 22 * u, yb - 96 * u], [cx + 10 * u, yb - 64 * u], [cx + 46 * u, yb]]);
+    p.shadedFill(cone, col, mul(col, SH_FELT), light, 55 * u, 0.35);
+    p.poly(cone, null, ow);
+    p.band(R([[cx - 46 * u, yb - 7 * u], [cx + 46 * u, yb - 7 * u]]), o.accent ?? "#e8bc4c", 9 * u, 1.4 * u);
+    const [bx, by] = R([[cx, yb + 2 * u]])[0];
+    p.ell(bx, by, 72 * u, 11 * u, shade(col, 0.85), ow, 0, 360, deg);
+    const [sx, sy] = R([[cx - 4 * u, yb - 36 * u]])[0];
+    p.ell(sx, sy, 7 * u, 7 * u, "#ffd84a", 1.6 * u);
+  } else if (o.hat === "party_hat") {
+    const col = o.hatCol ?? o.accent ?? "#e84a5f", yb = crown + 0.2 * HH;
+    const cone = R([[cx - 32 * u, yb], [cx, yb - 72 * u], [cx + 32 * u, yb]]);
+    p.shadedFill(cone, col, mul(col, SH_FELT), light, 36 * u, 0.35);
+    p.clip(cone, () => {
+      for (const dy of [-18, -40]) p.band(R([[cx - 34 * u, yb + dy * u], [cx + 34 * u, yb + dy * u]]), "#ffd84a", 7 * u, 1 * u);
+    });
+    p.poly(cone, null, ow);
+    const [px, py] = R([[cx, yb - 76 * u]])[0];
+    p.ell(px, py, 9 * u, 9 * u, "#ffd84a", 2.2 * u);
   }
 };
 
+const skin_part = (hcol: string) => mix(hcol, WHITE, 0.45);
+
 const hasFrontBrim = (hat?: string | null) =>
-  !!hat && ["shako", "shako_tall", "brim", "tophat", "hardhat", "fedora", "pilot_goggles", "mortarboard", "peci", "turban", "chef_hat"].includes(hat);
+  !!hat && ["shako", "shako_tall", "brim", "tophat", "hardhat", "fedora", "pilot_goggles", "mortarboard", "peci", "turban", "chef_hat", "blangkon", "caping", "cowboy", "pirate_hat", "wizard_hat"].includes(hat);
 
 // ---------------- outfit styles & hand props ----------------
 const drawOutfitStyle = (p: Pen, o: Outfit, tcx: number, chin: number, torsoBot: number, T: Blob, HH: number, u: number, facing: number, side: boolean) => {
@@ -964,18 +1226,73 @@ const drawOutfitStyle = (p: Pen, o: Outfit, tcx: number, chin: number, torsoBot:
     // kutubaru center panel + 3 gold brooches
     p.poly([[fx - 13 * u, chin + 0.04 * HH], [fx + 13 * u, chin + 0.04 * HH], [fx + 10 * u, torsoBot + 4 * u], [fx - 10 * u, torsoBot + 4 * u]], shade(o.jacket, 0.88), 2 * u);
     for (let i = 0; i < 3; i++) p.ell(fx, chin + (0.18 + i * 0.22) * HH, 5 * u, 4 * u, "#f2c445", 1.6 * u);
+  // ---- v2.1 expanded outfit styles ----
+  } else if (st === "tshirt_star") {
+    p.arc(fx, chin + 0.03 * HH, 18 * u, 9 * u, 10, 170, 4 * u, shade(o.jacket, 0.78));
+    const sy = chin + 0.44 * HH, pts: P2[] = [];
+    for (let i = 0; i < 10; i++) {
+      const r = (i % 2 ? 7 : 16) * u, a = rad(i * 36 - 90);
+      pts.push([fx + r * Math.cos(a), sy + r * Math.sin(a)]);
+    }
+    p.poly(pts, acc, 1.8 * u);
+  } else if (st === "kimono") {
+    // overlapping Y-collar + wide obi sash
+    p.poly([[fx - 18 * u, chin - 4 * u], [fx + 18 * u, chin - 4 * u], [fx, chin + 0.36 * HH]], shirt, 2 * u);
+    p.band([[fx - 22 * u, chin - 2 * u], [fx + 8 * u, chin + 0.42 * HH]], acc, 7 * u, 1.6 * u);
+    p.band([[fx + 22 * u, chin - 2 * u], [fx - 4 * u, chin + 0.36 * HH]], shade(acc, 0.86), 7 * u, 1.6 * u);
+    p.band([[tcx - 1.2 * T.a, torsoBot - 0.34 * HH], [tcx + 1.2 * T.a, torsoBot - 0.34 * HH]], acc, 22 * u, 2 * u);
+    p.band([[tcx - 1.2 * T.a, torsoBot - 0.34 * HH], [tcx + 1.2 * T.a, torsoBot - 0.34 * HH]], "#f2c445", 4 * u, 1 * u);
+  } else if (st === "armor") {
+    // metallic chest plate + pauldrons + rivet belt
+    p.poly([[tcx - 0.9 * T.a, chin + 0.08 * HH], [tcx + 0.9 * T.a, chin + 0.08 * HH], [tcx + 0.75 * T.a, torsoBot - 0.25 * HH], [tcx, torsoBot - 0.1 * HH], [tcx - 0.75 * T.a, torsoBot - 0.25 * HH]], "#b8c2cc", 2.2 * u);
+    p.stroke([[tcx, chin + 0.12 * HH], [tcx, torsoBot - 0.14 * HH]], 2.2 * u, "#6e7680");
+    for (const s of [-1, 1]) p.ell(tcx + s * 0.78 * T.a, chin + 0.14 * HH, 16 * u, 12 * u, "#9aa4b0", 2.2 * u);
+    p.band([[tcx - 1.2 * T.a, torsoBot - 0.2 * HH], [tcx + 1.2 * T.a, torsoBot - 0.2 * HH]], "#5a3b2a", 10 * u, 1.6 * u);
+    p.poly(rrect(fx - 7 * u, torsoBot - 0.26 * HH, fx + 7 * u, torsoBot - 0.14 * HH, 2 * u), "#e8bc4c", 1.6 * u);
+  } else if (st === "tracksuit") {
+    // sporty collar + center zip + twin racing stripes
+    p.band([[fx, chin + 0.02 * HH], [fx, torsoBot + 6 * u]], WHITE, 3.2 * u, 1 * u);
+    for (const s of [-1, 1]) {
+      p.band([[tcx + s * 0.68 * T.a, chin + 0.04 * HH], [tcx + s * 0.78 * T.a, torsoBot + 6 * u]], acc, 6 * u, 1 * u);
+      p.band([[tcx + s * 0.86 * T.a, chin + 0.08 * HH], [tcx + s * 0.94 * T.a, torsoBot + 6 * u]], WHITE, 4 * u, 1 * u);
+    }
+  } else if (st === "doctor_scrubs") {
+    p.poly([[fx - 15 * u, chin - 4 * u], [fx + 15 * u, chin - 4 * u], [fx, chin + 0.28 * HH]], shade(o.jacket, 0.76), 2 * u);
+    // stethoscope draped around neck
+    p.arc(fx, chin + 0.16 * HH, 24 * u, 28 * u, 10, 170, 4.4 * u, "#2a2e38");
+    p.ell(fx + 22 * u, chin + 0.42 * HH, 7 * u, 7 * u, "#cfd6de", 2.2 * u);
+    p.stroke([[fx - 22 * u, chin + 0.34 * HH], [fx - 18 * u, chin + 0.48 * HH]], 3.6 * u, "#cfd6de");
+  } else if (st === "police_uniform") {
+    p.poly([[fx - 16 * u, chin - 6 * u], [fx + 16 * u, chin - 6 * u], [fx, chin + 0.44 * HH]], "#dfe7f0", 2 * u);
+    p.poly([[fx - 4 * u, chin + 4 * u], [fx + 4 * u, chin + 4 * u], [fx + 5.5 * u, chin + 0.42 * HH], [fx, chin + 0.52 * HH], [fx - 5.5 * u, chin + 0.42 * HH]], "#1e2230", 1.6 * u);
+    // gold star badge + duty belt
+    const bx = side ? tcx + 0.3 * T.a : tcx - 0.42 * T.a, by = chin + 0.28 * HH;
+    p.ell(bx, by, 8.5 * u, 9.5 * u, "#f2c445", 1.8 * u);
+    p.band([[tcx - 1.2 * T.a, torsoBot - 0.26 * HH], [tcx + 1.2 * T.a, torsoBot - 0.26 * HH]], "#1d1b22", 11 * u, 1.8 * u);
+    p.poly(rrect(fx - 7 * u, torsoBot - 0.32 * HH, fx + 7 * u, torsoBot - 0.2 * HH, 2 * u), "#e8bc4c", 1.6 * u);
+  } else if (st === "chef_double") {
+    // double-breasted white chef jacket + red neckerchief
+    p.poly([[fx - 18 * u, chin - 2 * u], [fx + 18 * u, chin - 2 * u], [fx, chin + 0.24 * HH]], acc, 2 * u);
+    p.stroke([[fx - 16 * u, chin + 0.14 * HH], [fx - 14 * u, torsoBot + 4 * u]], 2 * u, shade(o.jacket, 0.72));
+    for (let i = 0; i < 4; i++) {
+      const y = chin + (0.24 + i * 0.16) * HH;
+      p.dot(fx - 10 * u, y, 2.8 * u, "#2e323b");
+      p.dot(fx + 10 * u, y, 2.8 * u, "#2e323b");
+    }
   }
 };
 
 // ---------------- bodies ----------------
 export type Arms = [P2[], P2[]];
-/** held prop; animated props like ["hammer", k] or ["gavel", k] take strike k in 0 (raised) .. 1 (struck) */
+/** held prop (30 built-in); animated props like ["hammer", k] or ["gavel", k] take strike k in 0 (raised) .. 1 (struck) */
 export type Prop =
   | null
   | "icecream" | "shako" | ["hammer", number] | ["gavel", number]
   | "clipboard" | "blueprint" | "megaphone" | "wrench" | "magnifying_glass"
   | "briefcase" | "gavel" | "coffee_mug" | "telescope" | "flag"
-  | "trophy" | "walkie_talkie" | "folder_red" | "remote" | "camera" | "torch" | "money";
+  | "trophy" | "walkie_talkie" | "folder_red" | "remote" | "camera" | "torch" | "money"
+  // v2.1 expanded story, comedy & everyday props (10)
+  | "phone" | "mic" | "umbrella" | "sword_prop" | "pan" | "book" | "gift" | "balloon" | "kite_spool" | "bowl";
 
 const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number }> = {
   adult: { a: 118, torso: 1.1, legs: 1.4, tw: 0.8 },
@@ -983,11 +1300,18 @@ const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number 
   kid: { a: 112, torso: 0.85, legs: 1.0, tw: 0.72 },
 };
 
+export type ArmGesture =
+  | "up" | "cheer" | "point" | "shrug" | "fist" | "hold"
+  // v2.1 expressive dialogue & comedy gestures (7)
+  | "cross" | "hips" | "facepalm" | "think" | "pray" | "wave_both" | "talk";
+
 export type FrontOpts = {
   phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "fall"; look?: number; blink?: boolean | number; lift?: number;
   prop?: Prop; tilt?: number; headTilt?: number; wave?: number;
-  /** arm gesture overriding the idle arms: up (stop!), cheer, point (right arm out), shrug, fist, hold */
-  arms?: "up" | "cheer" | "point" | "shrug" | "fist" | "hold";
+  /** lip-sync mouth openness 0..1 (0 = closed/expression default, >0.08 = speaking mouth) */
+  talk?: number;
+  /** arm gesture overriding the idle arms (13 gestures built-in) */
+  arms?: ArmGesture;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
   light?: number; facing?: -1 | 0 | 1; seed?: number;
 };
@@ -1101,13 +1425,69 @@ const drawHandProp = (p: Pen, prop: Prop, hx: number, hy: number, u: number, o: 
     const Rm = (pts: P2[]) => rotPts(pts, rad(-18), hx, hy);
     p.poly(Rm(rrect(hx - 20 * u, hy - 12 * u, hx + 20 * u, hy + 8 * u, 2 * u)), "#5ea856", 2.2 * u);
     p.band(Rm([[hx, hy - 12 * u], [hx, hy + 8 * u]]), "#f2e6c8", 7 * u, 1.2 * u);
+  // ---- v2.1 expanded story, comedy & everyday props ----
+  } else if (prop === "phone") {
+    const Rp = (pts: P2[]) => rotPts(pts, rad(-10), hx, hy);
+    p.poly(Rp(rrect(hx - 10 * u, hy - 22 * u, hx + 10 * u, hy + 10 * u, 3 * u)), "#23262e", 2.2 * u);
+    p.poly(Rp(rrect(hx - 7.5 * u, hy - 18 * u, hx + 7.5 * u, hy + 5 * u, 1.5 * u)), "#7fd4ff", 1.2 * u);
+    p.dot(...Rp([[hx, hy + 7.5 * u]])[0], 1.5 * u, "#8d949c");
+  } else if (prop === "mic") {
+    const Rm = (pts: P2[]) => rotPts(pts, rad(-24), hx, hy);
+    p.band(Rm([[hx, hy + 10 * u], [hx, hy - 22 * u]]), "#2e323b", 6 * u, 1.6 * u, "round");
+    const [mx, my] = Rm([[hx, hy - 30 * u]])[0];
+    p.ell(mx, my, 10 * u, 11 * u, "#9aa2ad", 2.2 * u);
+    p.stroke(Rm([[hx - 9 * u, hy - 30 * u], [hx + 9 * u, hy - 30 * u]]), 2 * u, INK);
+  } else if (prop === "umbrella") {
+    const ucol = o.accent ?? "#d94a4a";
+    p.band([[hx, hy + 14 * u], [hx + 4 * u, hy - 78 * u]], "#5a3b2a", 4 * u, 1.4 * u, "round");
+    p.arc(hx - 4 * u, hy + 16 * u, 5 * u, 5 * u, 0, 180, 3.6 * u, "#5a3b2a");
+    p.poly([[hx - 48 * u, hy - 56 * u], [hx - 32 * u, hy - 78 * u], [hx + 4 * u, hy - 86 * u], [hx + 40 * u, hy - 78 * u], [hx + 56 * u, hy - 56 * u], [hx + 28 * u, hy - 62 * u], [hx + 4 * u, hy - 56 * u], [hx - 20 * u, hy - 62 * u]], ucol, 2.4 * u);
+  } else if (prop === "sword_prop") {
+    const Rs = (pts: P2[]) => rotPts(pts, rad(-30), hx, hy);
+    p.band(Rs([[hx, hy + 14 * u], [hx, hy - 4 * u]]), "#6e4429", 5.5 * u, 1.4 * u, "round");
+    p.poly(Rs([[hx - 5 * u, hy - 6 * u], [hx - 4 * u, hy - 68 * u], [hx, hy - 82 * u], [hx + 4 * u, hy - 68 * u], [hx + 5 * u, hy - 6 * u]]), "#d4dce6", 2.2 * u);
+    p.band(Rs([[hx - 15 * u, hy - 5 * u], [hx + 15 * u, hy - 5 * u]]), "#e8bc4c", 6 * u, 1.4 * u, "round");
+  } else if (prop === "pan") {
+    const Rp = (pts: P2[]) => rotPts(pts, rad(-35), hx, hy);
+    p.band(Rp([[hx, hy + 8 * u], [hx, hy - 26 * u]]), "#353942", 6 * u, 1.6 * u, "round");
+    const [px, py] = Rp([[hx, hy - 44 * u]])[0];
+    p.ell(px, py, 20 * u, 18 * u, "#2a2d36", 2.6 * u);
+    p.ell(px, py, 14 * u, 12 * u, "#434854", 1.4 * u);
+  } else if (prop === "book") {
+    p.poly([[hx - 24 * u, hy - 14 * u], [hx, hy - 8 * u], [hx + 24 * u, hy - 14 * u], [hx + 22 * u, hy + 12 * u], [hx, hy + 16 * u], [hx - 22 * u, hy + 12 * u]], o.accent ?? "#3f6fb5", 2.2 * u);
+    p.poly([[hx - 20 * u, hy - 12 * u], [hx, hy - 6 * u], [hx + 20 * u, hy - 12 * u], [hx + 18 * u, hy + 8 * u], [hx, hy + 12 * u], [hx - 18 * u, hy + 8 * u]], "#f7f3e8", 1.6 * u);
+    p.stroke([[hx, hy - 6 * u], [hx, hy + 12 * u]], 2 * u, INK);
+  } else if (prop === "gift") {
+    p.poly(rrect(hx - 18 * u, hy - 22 * u, hx + 18 * u, hy + 10 * u, 3 * u), "#f2c445", 2.2 * u);
+    p.band([[hx, hy - 22 * u], [hx, hy + 10 * u]], "#d93829", 6 * u, 1.2 * u);
+    p.band([[hx - 18 * u, hy - 6 * u], [hx + 18 * u, hy - 6 * u]], "#d93829", 6 * u, 1.2 * u);
+    p.ell(hx - 7 * u, hy - 26 * u, 7 * u, 4.5 * u, "#d93829", 1.6 * u);
+    p.ell(hx + 7 * u, hy - 26 * u, 7 * u, 4.5 * u, "#d93829", 1.6 * u);
+  } else if (prop === "balloon") {
+    const sw = Math.sin(phase * Math.PI * 2) * 5 * u;
+    p.stroke(curve([hx, hy], [hx + sw * 0.5, hy - 34 * u], [hx + sw, hy - 64 * u]), 2.2 * u, INK);
+    p.ell(hx + sw, hy - 86 * u, 22 * u, 26 * u, o.accent ?? "#e84a5f", 2.4 * u);
+    p.ell(hx + sw - 7 * u, hy - 94 * u, 4 * u, 8 * u, "rgba(255,255,255,0.6)", 0);
+  } else if (prop === "kite_spool") {
+    const Rk = (pts: P2[]) => rotPts(pts, rad(-20), hx, hy);
+    p.poly(Rk(rrect(hx - 14 * u, hy - 14 * u, hx + 14 * u, hy + 14 * u, 3 * u)), "#e8e2d5", 2.2 * u);
+    for (const dy of [-8, -2, 4, 10]) p.stroke(Rk([[hx - 13 * u, hy + dy * u], [hx + 13 * u, hy + dy * u]]), 1.5 * u, "#c4b9a3");
+    p.band(Rk([[hx - 16 * u, hy - 16 * u], [hx + 16 * u, hy - 16 * u]]), "#8a5a34", 5.5 * u, 1.4 * u, "round");
+    p.band(Rk([[hx - 16 * u, hy + 16 * u], [hx + 16 * u, hy + 16 * u]]), "#8a5a34", 5.5 * u, 1.4 * u, "round");
+    p.stroke([[hx + 14 * u, hy - 10 * u], [hx + 42 * u, hy - 56 * u]], 2 * u, "#f4f1ea");
+  } else if (prop === "bowl") {
+    p.poly([[hx - 20 * u, hy - 10 * u], [hx + 20 * u, hy - 10 * u], [hx + 14 * u, hy + 8 * u], [hx - 14 * u, hy + 8 * u]], "#f2ece0", 2.2 * u);
+    p.ell(hx, hy - 10 * u, 19 * u, 5 * u, "#d9822b", 1.8 * u);
+    const w = Math.sin(phase * Math.PI * 2) * 3 * u;
+    p.stroke(curve([hx - 5 * u, hy - 17 * u], [hx - 7 * u + w, hy - 28 * u], [hx - 3 * u - w, hy - 36 * u]), 2 * u, "rgba(255,255,255,0.78)");
+    p.stroke(curve([hx + 5 * u, hy - 17 * u], [hx + 7 * u - w, hy - 27 * u], [hx + 4 * u + w, hy - 36 * u]), 2 * u, "rgba(255,255,255,0.78)");
   }
   p.dot(hx, hy, 5.5 * u);
 };
 
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
-    light = DEF_LIGHT, facing = 0, seed = 1, arms: gesture } = opts;
+    talk = 0, light = DEF_LIGHT, facing = 0, seed = 1, arms: gesture } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
   const tall = (1 + Bd.torso + Bd.legs) * HH, sole = 975;
@@ -1195,7 +1575,24 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       else if (gesture === "hold") arms.push({ pts: [S, [X(6), S[1] + 0.42 * HH], [tcx + side * 12 * u, S[1] + 0.5 * HH]], front: true });
       else if (side > 0 && gesture === "point") arms.push({ pts: [S, [X(24), S[1] + 0.04 * HH], [X(58), S[1] - 0.06 * HH]], front: false });
       else if (side > 0 && gesture === "fist") arms.push({ pts: [S, [X(14), S[1] - 0.12 * HH], [X(16 + 4 * w), S[1] - 0.62 * HH]], front: false });
-      else arms.push({ pts: hang(side, 0), front: false });
+      // ---- v2.1 expressive dialogue & comedy gestures ----
+      else if (gesture === "cross") arms.push({ pts: [S, [X(12), S[1] + 0.44 * HH], [tcx - side * 0.55 * T.a, S[1] + 0.4 * HH]], front: true });
+      else if (gesture === "hips") arms.push({ pts: [S, [X(22), S[1] + 0.34 * HH], [tcx + side * 0.88 * T.a, torsoBot - 0.2 * HH]], front: true });
+      else if (gesture === "facepalm") {
+        if (side > 0) arms.push({ pts: [S, [X(14), S[1] - 0.1 * HH], [tcx + 8 * u, chin - 0.48 * HH]], front: true });
+        else arms.push({ pts: hang(side, 0), front: false });
+      } else if (gesture === "think") {
+        if (side > 0) arms.push({ pts: [S, [X(10), S[1] + 0.26 * HH], [tcx + 6 * u, chin - 0.04 * HH]], front: true });
+        else arms.push({ pts: [S, [X(10), S[1] + 0.44 * HH], [tcx + 0.3 * T.a, S[1] + 0.42 * HH]], front: true });
+      } else if (gesture === "pray") {
+        arms.push({ pts: [S, [X(10), S[1] + 0.4 * HH], [tcx + side * 4 * u, S[1] + 0.24 * HH]], front: true });
+      } else if (gesture === "wave_both") {
+        const wv = Math.sin(two * phase * 2 + (side > 0 ? 0 : Math.PI)) * 14 * u + w * 10 * u;
+        arms.push({ pts: [S, [X(20), S[1] - 0.22 * HH], [X(28) + wv, S[1] - 0.72 * HH]], front: false });
+      } else if (gesture === "talk") {
+        const wv = Math.sin(two * phase * 1.5 + (side > 0 ? 0 : 1.4)) * 9 * u + w * 6 * u;
+        arms.push({ pts: [S, [X(12), S[1] + 0.32 * HH], [X(24 + (side > 0 ? 6 : 0)) + wv * 0.4, S[1] + 0.14 * HH + wv * 0.5]], front: true });
+      } else arms.push({ pts: hang(side, 0), front: false });
     }
   } else {
     arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
@@ -1215,7 +1612,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       arms.push({ pts: [S, E, Hd], front: true });
     } else if (isFrontProp) {
       const S = sh(1);
-      const raised = prop === "megaphone" || prop === "telescope" || prop === "torch" || prop === "trophy" || prop === "flag" || prop === "magnifying_glass";
+      const raised = prop === "megaphone" || prop === "telescope" || prop === "torch" || prop === "trophy" || prop === "flag" || prop === "magnifying_glass" || prop === "umbrella" || prop === "sword_prop" || prop === "pan" || prop === "balloon" || prop === "mic";
       arms.push({
         pts: raised
           ? [S, [tcx + 1.12 * T.a + 10 * u, S[1] + 0.18 * HH], [tcx + 1.28 * T.a + 18 * u, S[1] - 0.08 * HH]]
@@ -1287,7 +1684,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   p.shadedFill(hp, skin, mul(skin, SH_SKIN), light, H.a);
   p.inkRing(hp, ow, thick);
   hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
-  faceFront(p, 300, hc, W, expr, facing, look, lid, hasFrontBrim(o.hat), skin, o, hp);
+  faceFront(p, 300, hc, W, expr, facing, look, lid, hasFrontBrim(o.hat), skin, o, hp, talk);
   hatOverFace(p, o, H, 300, hc, ow, false);
   p.rot = null;
 };
@@ -1296,6 +1693,8 @@ export type SideOpts = {
   phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push"; blink?: boolean | number; stomp?: number; pose?: number;
   /** step length as a multiple of 0.8 m (370 units): matches 1.6 m/s at 2 steps/s; scale by the view's foreshortening */
   stride?: number; light?: number; seed?: number;
+  /** lip-sync mouth openness 0..1 */
+  talk?: number;
   /** push mode: where the hands land at pose 1, in final canvas units (e.g. the swing kid's back) */
   hand?: [number, number];
 };
@@ -1313,7 +1712,7 @@ const SWING_HIP = 733;
 /** side view facing screen-right; march footfalls land at phase 0 (near foot) and 0.5 (far foot), like the front view.
  *  The stance foot is planted: it slides back at exactly the walking speed while the hip rises and falls over it. */
 export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
-  const { phase = 0, expr = "neutral", mode = "march", blink = false, stomp = 1, pose = 0, stride = 1, light = DEF_LIGHT, seed = 1 } = opts;
+  const { phase = 0, expr = "neutral", mode = "march", blink = false, stomp = 1, pose = 0, stride = 1, light = DEF_LIGHT, seed = 1, talk = 0 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H: Blob = { ...headBlob(seed, Bd.a, 1), asym: 0.12, rot: rad(3 + 3 * (rnd(seed, 7) - 0.5)) };
   const W = 2 * H.a, HH = 2 * H.b, u = W / 100, sole = 975, ankY = sole - 4 * u;
@@ -1420,7 +1819,7 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
   p.shadedFill(hp, skin, mul(skin, SH_SKIN), light, H.a);
   p.inkRing(hp, ow, thick);
   hatOn(p, o, hp, H, hx, hc, light, seed, 1, true);
-  faceSide(p, hx, hc, W, expr, lid, hasFrontBrim(o.hat), skin, o, hp);
+  faceSide(p, hx, hc, W, expr, lid, hasFrontBrim(o.hat), skin, o, hp, talk);
   hatOverFace(p, o, H, hx, hc, ow, true);
   p.rot = null;
 };
@@ -1899,3 +2298,36 @@ export const fxExclaim = (p: Pen, t: number, kind: "!" | "?" | "!?" = "!", col =
 export const fxExclamation = (p: Pen, t: number, col = "#ffd84a") => fxExclaim(p, t, "!", col);
 /** convenience alias for fxExclaim(p, t, "?") on a 300 x 360 canvas */
 export const fxQuestionMark = (p: Pen, t: number, col = "#8fd6ff") => fxExclaim(p, t, "?", col);
+
+/** v2.1 pulsing comic anger vein pop on a 300 x 300 canvas; t in 0..1 */
+export const fxAnger = (p: Pen, t: number, col = "#e53935") => {
+  const s = 0.85 + 0.22 * Math.abs(Math.sin(t * Math.PI * 3));
+  const g = p.g; g.save(); g.translate(150, 150); g.scale(s, s); g.translate(-150, -150);
+  const drawCross = (w: number, c: string) => {
+    p.arc(108, 108, 40, 40, 10, 80, w, c);
+    p.arc(192, 108, 40, 40, 100, 170, w, c);
+    p.arc(108, 192, 40, 40, 280, 350, w, c);
+    p.arc(192, 192, 40, 40, 190, 260, w, c);
+  };
+  drawCross(28, INK);
+  drawCross(16, col);
+  g.restore();
+};
+
+/** v2.1 floating comic hearts rising upward on a 400 x 400 canvas; t in 0..1 */
+export const fxHearts = (p: Pen, t: number, seed = 1) => {
+  const u = clamp(t, 0, 1);
+  const cols = ["#e84a5f", "#ff758f", "#f26b8a"];
+  for (let i = 0; i < 6; i++) {
+    const x = 90 + rnd(seed, i) * 220 + Math.sin(u * 8 + i * 1.7) * 22;
+    const y = 350 - ((u * 320 + i * 55) % 330);
+    const sc = 0.75 + 0.4 * (i % 3) * 0.5;
+    const s = 2.2 * sc;
+    const pts: P2[] = [
+      [x, y + 11 * s], [x - 11 * s, y + 1 * s], [x - 12 * s, y - 6 * s],
+      [x - 6 * s, y - 11 * s], [x, y - 5 * s], [x + 6 * s, y - 11 * s],
+      [x + 12 * s, y - 6 * s], [x + 11 * s, y + 1 * s],
+    ];
+    p.poly(pts, cols[i % cols.length], 5);
+  }
+};

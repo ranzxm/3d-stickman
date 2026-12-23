@@ -1,25 +1,28 @@
-# 3D Stickman v2.0 (`3d-stickman`)
+# 3D Stickman v2.1 (`3d-stickman`)
 
 Skill produksi video kartun **"tokoh stickman 2D berkepala kacang di dunia 3D berwarna"** memakai **Three.js + Remotion + sintesis audio Python** (gaya film bukti *Kapal Vasa 1628* — tinta ungu tua pada tokoh, garis tinta hitam pada dunia 3D, langit cerah/senja/mendung/malam, thin-lens DOF, kamera meluncur halus, `KICKS` benturan, ekspor hingga 2K).
 
-Repo ini khusus untuk **tahap Produksi & Render 3D**, dan dirancang **100% sinkron** dengan plugin praproduksi pendampingnya: **[`ranzxm/3d-stickman-naskah`](https://github.com/ranzxm/3d-stickman-naskah)** (riset fakta, storyboard *Shot-by-Shot* `SCRIPT.md` v2.0, Studio GUI, dan Gemini Native TTS).
+Repo ini khusus untuk **tahap Produksi & Render 3D**, dan dirancang **100% sinkron** dengan plugin praproduksi pendampingnya: **[`ranzxm/3d-stickman-naskah`](https://github.com/ranzxm/3d-stickman-naskah) v2.1** (Mode Dokumenter 1 Narator & Mode Cerita + Dialog Multi-Speaker, storyboard *Shot-by-Shot*, Studio GUI, dan Gemini Native TTS + `dialogue_timeline.json`).
 
 ---
 
-## Apa yang Baru di v2.0?
+## Apa yang Baru di v2.1?
 
-Semua spesifikasi karakter, efek, dan pencahayaan di katalog `3d-stickman-naskah` kini tersedia **built-in** di `templates/film/` (100% kompatibel mundur dengan template *Kapal Vasa 1628*):
+Semua spesifikasi karakter, lip-sync dialog, efek, dan pencahayaan di katalog `3d-stickman-naskah` v2.1 tersedia **built-in** di `templates/film/` (100% kompatibel mundur dengan template *Kapal Vasa 1628*):
 
-| Komponen | Peningkatan v2.0 |
+| Komponen | Peningkatan v2.1 |
 | :--- | :--- |
-| **Rambut & Topi (`toon.ts` — 29 built-in)** | 8 gaya rambut (`hair_spiky`, `hair_curly`, `hair_bun`, `hair_ponytail`, `hair_bob`, `hair_bald_tuft`, `hair_pompadour`, `hair_messy`), 12 tutup kepala modern/profesi/budaya (`hijab`, `hardhat`, `pilot_goggles`, `astronaut_helmet`, `chef_hat`, `beret`, `headphones`, `headband`, `fedora`, `mortarboard`, `turban`, `peci`), + 9 topi klasik (`brim`, `crown`, `tophat`, `bonnet`, `shako`, `shako_tall`, `beanie`, `cap`, `hair`). |
-| **Gaya Pakaian & Jubah (`Outfit.style`)** | 13 gaya pakaian built-in (`lab_coat`, `suit_tie`, `bowtie`, `vest`, `overalls`, `apron`, `uniform_medals`, `hoodie`, `striped_shirt`, `suspenders`, `cape`, `sarung_batik`, `kebaya`) + field `cape`, `accent`, `shirt`. |
-| **Aksesoris Wajah (depan & samping)** | `beard` (kini tergambar penuh di depan & samping), `goatee`, `eyebrows_bushy`, `glasses_round`, `glasses_square`, `sunglasses`, `monocle`, `bandaid`. |
-| **Properti Tangan (20 built-in)** | `clipboard`, `blueprint`, `megaphone`, `wrench`, `magnifying_glass`, `briefcase`, `gavel`, `["gavel", k]`, `coffee_mug`, `telescope`, `flag`, `trophy`, `walkie_talkie`, `folder_red`, `remote`, `camera`, `torch`, `money`, + `icecream`, `shako`, `["hammer", k]`. |
-| **Kerumunan Anti-Kloning** | Helper `diverseFolk(v, era)` (`modern`, `historic`, `worker`, `scientist`, `nusantara`) dengan 10 warna jenuh, 6 warna kulit `SKINS`, variasi rambut/topi, pakaian, dan aksesoris wajah. |
-| **Efek Komik & Spektakel (`fx*`)** | 20+ efek baru built-in: `fxExplosion`, `fxShockwave`, `fxDebris`, `fxSpeedLines`, `fxPaperFly`, `fxHatFly`, `fxMoneyRain`, `fxSweat`, `fxFeathers`, `fxConfetti`, `fxGlassShatter`, `fxFire`, `fxLightning`, `fxTrail`, `fxRadarWave`, `fxExclaim` (`!`/`?`/`!?`), `fxSmoke`, `fxWind`, `fxPour`, `fxBubbles` (+ semua efek v1). |
+| **Lip-Sync & Multi-Speaker (`toon.ts` + `cast.ts`)** | Parameter `talk` (`0..1`) di `bodyFront` & `bodySide` yang mempertahankan ekspresi mata/alis, plus helper **`speakerAt()`**, **`talkAt()`** (4-level lip-sync ramah cache kanvas dari `voice/dialogue_timeline.json` & `words.json`), dan **`talkTiltAt()`** (anggukan kepala halus saat bicara). |
+| **Ekspresi Wajah (24 built-in)** | 14 ekspresi klasik + **10 baru v2.1**: `angry`, `furious` (+ urat marah pelipis), `sad`, `cry` (+ air mata), `confused` (alis asimetris), `smug`, `excited` (mata bintang emas), `love` (mata hati + blush), `sleepy`, `wink`. |
+| **Rambut & Topi (`toon.ts` — 39 built-in)** | 12 gaya rambut (`hair_spiky`, `hair_curly`, `hair_bun`, `hair_ponytail`, `hair_bob`, `hair_bald_tuft`, `hair_pompadour`, `hair_messy`, + v2.1: `hair_afro`, `hair_pigtails`, `hair_sidepart`, `hair_long`), 18 tutup kepala modern/profesi/budaya/tema (`hijab`, `hardhat`, `pilot_goggles`, `astronaut_helmet`, `chef_hat`, `beret`, `headphones`, `headband`, `fedora`, `mortarboard`, `turban`, `peci`, + v2.1: `blangkon`, `caping`, `cowboy`, `pirate_hat`, `wizard_hat`, `party_hat`), + 9 topi klasik. |
+| **Gaya Pakaian & Jubah (20 built-in)** | `lab_coat`, `suit_tie`, `bowtie`, `vest`, `overalls`, `apron`, `uniform_medals`, `hoodie`, `striped_shirt`, `suspenders`, `cape`, `sarung_batik`, `kebaya`, + v2.1: `tshirt_star`, `kimono`, `armor`, `tracksuit`, `doctor_scrubs`, `police_uniform`, `chef_double`. |
+| **Aksesoris Wajah (14 built-in)** | `beard`, `goatee`, `eyebrows_bushy`, `glasses_round`, `glasses_square`, `sunglasses`, `monocle`, `bandaid`, + v2.1: `blush`, `freckles`, `scar`, `eyepatch`, `face_mask`, `earrings`. |
+| **Properti Tangan (30 built-in)** | 20 prop v2.0 + **10 baru v2.1**: `phone`, `mic`, `umbrella`, `sword_prop`, `pan`, `book`, `gift`, `balloon`, `kite_spool`, `bowl`. |
+| **Gestur Lengan (13 built-in)** | 6 gestur klasik + **7 baru v2.1**: `cross` (bersedekap), `hips` (kacak pinggang), `facepalm`, `think`, `pray`, `wave_both`, `talk`. |
+| **Kerumunan Anti-Kloning** | Helper `diverseFolk(v, era)` (`modern`, `historic`, `worker`, `scientist`, `nusantara`) dengan 10 warna jenuh, 6 warna kulit `SKINS`, variasi rambut/topi (termasuk `blangkon`, `caping`, `hair_afro`, `hair_long`), pakaian, dan aksesoris wajah. |
+| **Efek Komik & Spektakel (36 `fx*`)** | 34 efek v2.0 + **2 baru v2.1**: **`fxAnger`** (urat marah komik berkedip) & **`fxHearts`** (hati melayang naik). |
 | **4 Preset Cahaya (`lights.ts` & `grade.ts`)** | `day`, `golden`, **`overcast`** (mendung/badai), dan **`night`** (malam berbulan + bloom emissive). |
-| **Kontrak Produksi (`SKILL.md`)** | Mewajibkan agen render membaca `## 2. Blueprint Produksi` & `## 5. Kontrak Produksi untuk 3d-stickman` dari `SCRIPT.md` v2.0. |
+| **Mode Dokumenter & Cerita Berdialog (`SKILL.md`)** | Mendukung penuh alur 8-Beat Dokumenter maupun 5-Adegan Cerita & Dialog + Tata Bahasa Kamera Dialog (*Two-Shot*, *Shot-Reverse-Shot*). |
 
 ---
 

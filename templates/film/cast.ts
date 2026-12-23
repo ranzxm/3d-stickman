@@ -189,6 +189,49 @@ const fkey = (o: object) => JSON.stringify(o, (_k, v) => (typeof v === "number" 
 /** the expression in force at time t from a cue list [[time, expr], ...] (changes land LEAD before the word) */
 const cue = <T,>(t: number, list: [number, T][]): T => { let e = list[0][1]; for (const [ts, x] of list) if (t >= ts - LEAD) e = x; return e; };
 
+// ---------------- v2.1 multi-speaker dialogue & lip-sync helpers ----------------
+export type DialogueEntry = { speaker: string; startSec: number; endSec: number; text?: string; voiceName?: string };
+export type WordTiming = { word?: string; w?: string; start: number; end: number };
+
+/** returns the UPPERCASE active speaker at time `t` from `voice/dialogue_timeline.json` entries (or null during silence) */
+export const speakerAt = (t: number, timeline: DialogueEntry[]): string | null => {
+  for (const e of timeline) if (t >= e.startSec - LEAD && t <= e.endSec) return e.speaker.toUpperCase();
+  return null;
+};
+
+/**
+ * Deterministic 4-level lip-sync mouth openness (0 | 0.25 | 0.6 | 0.95) for a speaking character so canvas caching
+ * stays fast while dialogue looks lively! Uses `words` (from `voice/words.json`) when provided for syllable precision,
+ * falling back cleanly to an organic cadence curve within each `dialogue_timeline.json` turn.
+ */
+export const talkAt = (t: number, speaker: string, timeline: DialogueEntry[], words?: WordTiming[], energy = 0.9): number => {
+  const spk = speaker.trim().toUpperCase();
+  const active = timeline.find((e) => e.speaker.toUpperCase() === spk && t >= e.startSec && t <= e.endSec);
+  if (!active) return 0;
+  if (words && words.length > 0) {
+    const w = words.find((x) => t >= x.start - 0.02 && t <= x.end + 0.02);
+    if (!w) return 0;
+    const dur = Math.max(0.08, w.end - w.start);
+    const u = clamp01((t - w.start) / dur);
+    const env = Math.sin(u * Math.PI) * (0.65 + 0.35 * Math.abs(Math.sin(t * 22)));
+    const lv = env * energy;
+    return lv < 0.14 ? 0 : lv < 0.4 ? 0.25 : lv < 0.72 ? 0.6 : 0.95;
+  }
+  const u = t - active.startSec;
+  const syll = 0.5 + 0.5 * Math.sin(u * 19.5) * Math.cos(u * 6.8);
+  const pauseDip = Math.sin(u * 3.1) < -0.82 ? 0 : 1;
+  const lv = syll * pauseDip * energy;
+  return lv < 0.16 ? 0 : lv < 0.42 ? 0.25 : lv < 0.74 ? 0.6 : 0.95;
+};
+
+/** subtle conversational head nod/tilt (degrees) while `speaker` is talking */
+export const talkTiltAt = (t: number, speaker: string, timeline: DialogueEntry[], amp = 4.0): number => {
+  const spk = speaker.trim().toUpperCase();
+  const active = timeline.find((e) => e.speaker.toUpperCase() === spk && t >= e.startSec && t <= e.endSec);
+  if (!active) return 0;
+  return q(Math.sin((t - active.startSec) * 6.5) * amp, 10);
+};
+
 type Who = { i: number; o: Outfit; okey: string };
 const person = (cam: CamInfo, who: Who, x: number, y: number, z: number, view: { side: boolean; mirror: boolean }, fo: FrontOpts, so: SideOpts, scale = 1, roll = 0): Place => {
   const d = cam.pos.distanceTo(tmp.set(x, y + 1.2, z)) / scale;

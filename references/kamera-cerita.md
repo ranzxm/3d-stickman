@@ -1,16 +1,34 @@
 # Cerita, kamera, dan shot
 
-## Formula naskah (untuk video 1–2 menit; ulangi per babak untuk video panjang)
-1. **Hook**: fakta absurd dalam satu kalimat. Kilat putih tepat setelahnya.
+## Formula naskah (dua mode — sinkron `3d-stickman-naskah` v2.1)
+
+### Mode 1 — Dokumenter (1 Narator, Fakta Nyata · 8-Beat)
+1. **Hook**: fakta absurd dalam satu kalimat. Kilat putih tepat setelahnya (`FLASH_AT`).
 2. **Latar**: tahun, tempat, rasa bangga.
 3. **Eskalasi**: 3–4 beat, masing-masing sedikit lebih besar.
 4. **Momen gagal/patah**.
-5. **Lelucon datar ganda** ("Untungnya … / Sayangnya …") atau ironi fakta.
-6. **Penjelasan**: satu ide fisika/sebab lewat analogi sehari-hari yang digambar (contoh Vasa: anak dengan dua
-   perahu mainan, batu di dasar vs batu di puncak tiang).
+5. **Lelucon datar ganda** ("Untungnya … / Sayangnya …") atau ironi fakta (`HENING 1.2s`).
+6. **Penjelasan**: satu ide fisika/sebab lewat analogi sehari-hari yang digambar.
 7. **Akibat**: aturan/perubahan yang lahir dari kejadian itu.
 8. **Penutup**: callback/twist.
-Kecepatan VO ~2,5–3,7 kata/detik. Jangan menggambarkan di VO apa yang sudah terlihat di gambar.
+
+### Mode 2 — Cerita & Dialog (Narator + Multi-Tokoh · 5 Adegan)
+1. **Adegan 1 (Pembuka & Hook):** Aksi visual / dialog pembuka paling absurd + `FLASH_AT`.
+2. **Adegan 2 (Perkenalan & Latar):** Perkenalkan 2–4 tokoh berkontras watak & siluet lewat tektokan dialog + skala outdoor.
+3. **Adegan 3 (Konflik & Eskalasi):** Masalah membesar cepat diiringi dialog panik/nekat + *Tracking Dolly* + `KICKS`.
+4. **Adegan 4 (Klimaks & Puncak):** 2 gelombang puncak kekacauan + Multi-Hit `KICKS` + kombo 3+ `fx*`.
+5. **Adegan 5 (Resolusi & Penutup):** **`HENING 1.2s`** sebelum punchline/twist penutup + *Grand Crane Pull-Out*.
+
+Kecepatan VO/dialog ~2,5–3,7 kata/detik. Jangan menggambarkan di VO apa yang sudah terlihat di gambar.
+
+## Tata bahasa kamera dialog (Mode Cerita & Dialog)
+- **Lip-Sync & Arah Pandang (`facing` / `look`):** Gunakan `talk: talkAt(t, "NAMA", TIMELINE, WORDS)` dan
+  `headTilt: talkTiltAt(...)` untuk tokoh yang sedang berbicara, disertai gestur (`talk`, `point`, `hips`, `cross`, `facepalm`, `wave_both`)!
+  Tokoh pendengar tetap hidup lewat `look` menoleh ke pembicara + reaksi ekspresi (`confused`, `smug`, `nervous`, `shock`, `angry`).
+- **Two-Shot vs Shot-Reverse-Shot:**
+  - Gunakan **Two-Shot** untuk pembuka percakapan atau punchline komedi bersama (di 9:16, tempatkan tokoh sedikit berjenjang depan-belakang atau rapat agar tidak terpotong di tepi!).
+  - Gunakan **Punch Cut / Shot-Reverse-Shot** (jatuh **0–3 frame sebelum pembicara baru mulai**) saat argumen memanas atau reaksi kaget!
+- **Narator = Panggung Luas:** Saat `NARATOR` berbicara, bebaskan kamera ke *Aerial Crane Sweep*, *Tracking Dolly*, atau aksi objek hero 3D agar visual tetap heboh!
 
 **Video panjang (3–10 menit):** 3–6 babak dengan formula mini masing-masing (hook kecil di awal babak, penutup
 yang mengait ke babak berikut). Ganti suasana cahaya (`day` ↔ `golden` ↔ `overcast` ↔ `night`) dan set antar-babak supaya tidak monoton.

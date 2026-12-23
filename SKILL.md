@@ -11,15 +11,17 @@ description: >-
   meskipun tidak menyebut nama skill ini. Seluruh komunikasi dengan user memakai Bahasa Indonesia.
 ---
 
-# 3D Stickman v2.0 — film cerita kartun stickman di dunia 3D (three.js + Remotion)
+# 3D Stickman v2.1 — film cerita kartun stickman di dunia 3D (three.js + Remotion)
 
 Contoh terbukti: **Kapal Vasa (1628)**, 90 detik, VO bahasa Indonesia, 21 shot, 16:9 2K, QA 0 masalah.
-Template mesin = film Vasa lengkap di `templates/film/` + **Mesin Karakter, FX & Cahaya v2.0** (29 gaya rambut/topi,
-13 gaya pakaian + jubah, 8 aksesoris wajah termasuk jenggot & kacamata, 20 properti tangan, generator kerumunan
-`diverseFolk()`, 20+ efek komik/spektakel `fx*` bawaan, serta 4 preset cahaya: `day`, `golden`, `overcast`, `night`).
+Template mesin = film Vasa lengkap di `templates/film/` + **Mesin Karakter, Lip-Sync, FX & Cahaya v2.1**
+(**Lip-Sync `talk` + `dialogue_timeline.json`**, **24 ekspresi wajah**, **39 gaya rambut/topi**, **20 gaya pakaian + jubah**,
+**14 aksesoris wajah**, **30 properti tangan**, **13 gestur lengan**, generator kerumunan **`diverseFolk()`**, **36 efek
+komik/spektakel `fx*` bawaan**, serta **4 preset cahaya**: `day`, `golden`, `overcast`, `night`).
 Film baru = salin template, lalu ganti cerita, set, dan tokohnya.
 
-Dirancang sinkron 1:1 dengan plugin praproduksi **`3d-stickman-naskah`** (`SCRIPT.md` v2.0 + `VO_SHEET.md` + `voice/voice.wav`).
+Dirancang sinkron 1:1 dengan plugin praproduksi **`3d-stickman-naskah` v2.1** (`SCRIPT.md` + `VO_SHEET.md` + `voice/voice.wav`
++ `voice/dialogue_timeline.json`), mendukung **Mode Dokumenter (1 Narator)** maupun **Mode Cerita & Dialog (Narator + Multi-Tokoh)**.
 
 ## Aturan user (berlaku untuk setiap film)
 - **Komunikasi dengan user selalu Bahasa Indonesia.** Bahasa VO mengikuti VO/naskah yang diberikan user.
@@ -28,39 +30,47 @@ Dirancang sinkron 1:1 dengan plugin praproduksi **`3d-stickman-naskah`** (`SCRIP
 - **Durasi maksimal 10 menit** (18.000 frame pada 30 fps). Kalau VO lebih panjang, beri tahu user dan minta VO
   dipotong (atau dibagi jadi beberapa episode). Durasi film = durasi VO + ekor ~0,05 s, bukan ditarik-tarik.
 - **Tanpa teks/caption/label di layar** kecuali user meminta. Gambar yang bercerita.
-- **Suara VO satu nada, tidak diubah gainnya.** Mix standar: musik +3 dB (≈ 8 LU di bawah VO sebelum ducking
+- **Audio VO tidak diubah gainnya.** Mix standar: musik +3 dB (≈ 8 LU di bawah VO sebelum ducking
   −3 dB saat bicara), SFX −6 dB (≈ 14 LU di bawah VO), limiter −1,2 dBTP.
-- **Lelucon harus fakta nyata yang sudah diriset** (catat sumbernya). Jangan mengarang fakta lucu.
+- **Dua Mode Naskah:**
+  1. **Dokumenter (1 Narator, fakta nyata):** Setiap klaim & lelucon wajib fakta nyata bersumber (jangan mengarang fakta lucu).
+  2. **Cerita & Dialog (Narator + Multi-Tokoh):** Untuk fiksi, komedi, petualangan, fabel, drama, atau dramatisasi berdialog.
+     Manfaatkan `voice/dialogue_timeline.json` + **`talkAt()` / `talkTiltAt()` / `FrontOpts.talk`** untuk lip-sync karakter,
+     ekspresi dinamis, dan *Two-Shot / Shot-Reverse-Shot* antar-pembicara!
 - **Ekspor final 2K:** 9:16 → 1440x2560, 16:9 → 2560x1440, skala tepat 4/3 (`1.3333333333333333`).
 - **Simpan setelah setiap langkah** (file proyek + catatan `NOTES.md` di folder proyek).
 - **"Langsung kerjakan"** setelah naskah disetujui: jangan bertanya lagi di tiap langkah, laporkan di akhir.
 - Cerita, tokoh, dan suara selalu milik user / orisinal. Jangan meniru film, karakter, atau channel tertentu.
 
 ## Bahan yang dibutuhkan
-- **VO + naskah** (mode utama). Kalau user hanya memberi topik: riset fakta + sumber, tulis naskah (formula di
-  `references/kamera-cerita.md`), minta persetujuan, lalu minta user merekam VO (skill ini tidak membuat suara).
-- Lingkungan: Node ≥ 22, Python 3 + numpy/scipy + faster-whisper, ffmpeg, GPU WebGL (render memakai ANGLE).
+- **VO + naskah** (mode utama, idealnya dari plugin `3d-stickman-naskah` v2.1 yang sudah menghasilkan `SCRIPT.md`,
+  `VO_SHEET.md`, `voice/voice.wav`, dan `voice/dialogue_timeline.json` untuk mode dialog). Kalau user hanya memberi topik:
+  tulis naskah dulu (formula di `references/kamera-cerita.md`), minta persetujuan, lalu siapkan VO via `generate_vo_gemini`
+  atau rekaman manual.
+- Lingkungan: Bun / Node ≥ 22, Python 3 + numpy/scipy + faster-whisper, ffmpeg, GPU WebGL (render memakai ANGLE).
   Remotion 4.0.539, three 0.186, postprocessing 6.39 (versi di `templates/project/package.json` sudah teruji).
 
 ## Alur kerja
 Simpan semua di satu folder proyek, misalnya `C:\Users\<user>\Music\<nama-film>\` (di dalam folder sesi supaya
 user bisa membuka file). Variabel `$S` = folder skill ini.
 
-### 1. Fakta, naskah & Kontrak Produksi (`SCRIPT.md` v2.0)
-- Jika proyek sudah memiliki **`SCRIPT.md` v2.0** (mis. dari plugin `3d-stickman-naskah`), **WAJIB baca dan patuhi
+### 1. Fakta, naskah & Kontrak Produksi (`SCRIPT.md` v2.1)
+- Jika proyek sudah memiliki **`SCRIPT.md` v2.1** (mis. dari plugin `3d-stickman-naskah`), **WAJIB baca dan patuhi
   bagian `## 2. Blueprint Produksi` serta `## 5. Kontrak Produksi untuk 3d-stickman`**:
-  1. Terapkan **karakter anti-monoton** memakai API built-in `toon.ts` v2.0 (`hat`, `style`, `cape`, `glasses`/`faceAcc`,
-     `beard`, `goatee`, `bushyBrows`, `bandaid`, `prop`, variasi `build` & `scale`, plus `diverseFolk()` untuk kerumunan).
+  1. Terapkan **karakter anti-monoton** memakai API built-in `toon.ts` v2.1 (`hat` 39 gaya, `style` 20 gaya + `cape`,
+     14 aksesoris wajah termasuk `glasses`/`beard`/`blush`/`eyepatch`/`face_mask`/`scar`/`earrings`, 30 `prop` tangan,
+     13 `arms` gestur, 24 ekspresi, variasi `build` & `scale`, plus `diverseFolk()` untuk kerumunan).
      Jangan menyamakan rambut/jas antar-tokoh utama atau mengkloning satu outfit di kerumunan!
-  2. Gunakan **efek `fx*` bawaan `toon.ts` v2.0** (`fxExplosion`, `fxShockwave`, `fxDebris`, `fxSpeedLines`, `fxPaperFly`,
+  2. Jika proyek berjenis **`Cerita & Dialog`** (memiliki `voice/dialogue_timeline.json`), **WAJIB aktifkan lip-sync
+     `talk: talkAt(t, "NAMA", TIMELINE, WORDS)` + `headTilt: talkTiltAt(...)`** pada setiap tokoh yang berbicara,
+     dan rancang *Two-Shot / Shot-Reverse-Shot* di `story.ts` (cut jatuh 0–3 frame sebelum pergantian pembicara)!
+  3. Gunakan **efek `fx*` bawaan `toon.ts` v2.1** (`fxExplosion`, `fxShockwave`, `fxDebris`, `fxSpeedLines`, `fxPaperFly`,
      `fxHatFly`, `fxMoneyRain`, `fxSweat`, `fxFeathers`, `fxConfetti`, `fxGlassShatter`, `fxFire`, `fxLightning`, `fxTrail`,
-     `fxRadarWave`, `fxExclaim`, `fxSmoke`, `fxWind`, dll.) sesuai kombo di storyboard; tambah helper kustom hanya jika belum ada.
-  3. Pertahankan **skala outdoor 3D, staging 3-lapis (`FOREGROUND` + hero kinetik `pose(state)` + background/kerumunan)**,
+     `fxRadarWave`, `fxExclaim`, `fxAnger`, `fxHearts`, `fxSmoke`, `fxWind`, dll.) sesuai kombo di storyboard.
+  4. Pertahankan **skala outdoor 3D, staging 3-lapis (`FOREGROUND` + hero kinetik `pose(state)` + background/kerumunan)**,
      kepadatan shot (~3–4,5 dtk/shot), `KICKS`, dan variasi cahaya `day`/`golden`/`overcast`/`night`. Jangan menyederhanakan
      adegan outdoor menjadi ruangan kotak polos!
-- Jika user belum punya `SCRIPT.md`, tulis dulu `SCRIPT.md`: tabel fakta + sumber di atas, lalu naskah per beat. Untuk VO
-  yang sudah jadi tanpa naskah, salin transkrip dan tandai 8 beat-nya (hook, latar, eskalasi, momen gagal, lelucon,
-  penjelasan, akibat, penutup).
+- Jika user belum punya `SCRIPT.md`, tulis dulu `SCRIPT.md` sesuai mode (8-Beat Dokumenter atau 5-Adegan Cerita & Dialog).
 
 ### 2. Proyek
 ```bash
@@ -96,19 +106,19 @@ bagian khusus cerita: `harbour.ts` (contoh pembangun set/kota), `ship.ts` (conto
 dianimasikan). Bangun benda dari geometri + tekstur Canvas2D yang dilukis (tanpa aset luar). Rumah, pohon, kota
 siap pakai ada di `build.ts` (`house`, `prop` pohon kartun, `Batch`, `boxGeo`, `quad`, `setSight`).
 
-### 6. Tokoh & Efek 2D (`cast.ts` + `toon.ts` v2.0)
-Kartu billboard 2D yang dilukis per frame: kepala kacang, badan bean, tungkai garis, tangan titik tinta, 14 ekspresi,
-6 gestur tangan (`up`, `cheer`, `point`, `shrug`, `fist`, `hold`), **29 gaya rambut & topi built-in** (`hair_spiky`,
-`hair_curly`, `hair_bun`, `hair_ponytail`, `hair_bob`, `hair_bald_tuft`, `hair_pompadour`, `hair_messy`, `hijab`,
-`hardhat`, `pilot_goggles`, `astronaut_helmet`, `chef_hat`, `beret`, `headphones`, `headband`, `fedora`, `mortarboard`,
-`turban`, `peci`, + 9 topi klasik), **13 gaya pakaian** (`lab_coat`, `suit_tie`, `bowtie`, `vest`, `overalls`, `apron`,
-`uniform_medals`, `hoodie`, `striped_shirt`, `suspenders`, `cape`, `sarung_batik`, `kebaya`), **8 aksesoris wajah**
-(`glasses_round`/`square`/`sunglasses`/`monocle`, `beard`, `goatee`, `eyebrows_bushy`, `bandaid`), **20 properti tangan**
-(`clipboard`, `blueprint`, `megaphone`, `wrench`, `magnifying_glass`, `briefcase`, `gavel`, `["gavel", k]`, `coffee_mug`,
-`telescope`, `flag`, `trophy`, `walkie_talkie`, `folder_red`, `remote`, `camera`, `torch`, `money`, `icecream`, `shako`,
-`["hammer", k]`), generator kerumunan anti-kloning **`diverseFolk(v, era)`**, serta **20+ efek komik/spektakel `fx*`
-built-in**. Ekspresi diganti per kata dengan `cue(t, [[detik, ekspresi], ...])`. Tokoh di atas benda yang miring/bergerak
-memakai `onShip()`-style transform + `roll`. Detail lengkap API di `references/mesin.md`.
+### 6. Tokoh, Lip-Sync & Efek 2D (`cast.ts` + `toon.ts` v2.1)
+Kartu billboard 2D yang dilukis per frame: kepala kacang, badan bean, tungkai garis, tangan titik tinta,
+**Lip-Sync `talk` (0..1)** yang menyatu dengan **24 ekspresi wajah** (`neutral`, `stern`, `grin`, `laugh`, `whistle`,
+`nervous`, `shock`, `relief`, `relief_open`, `dazed`, `pained`, `smile`, `smile_closed`, `lick`, + v2.1: `angry`,
+`furious`, `sad`, `cry`, `confused`, `smug`, `excited`, `love`, `sleepy`, `wink`), **13 gestur tangan** (`up`, `cheer`,
+`point`, `shrug`, `fist`, `hold`, + v2.1: `cross`, `hips`, `facepalm`, `think`, `pray`, `wave_both`, `talk`),
+**39 gaya rambut & topi built-in** (v2.0 + v2.1: `hair_afro`, `hair_pigtails`, `hair_sidepart`, `hair_long`, `blangkon`,
+`caping`, `cowboy`, `pirate_hat`, `wizard_hat`, `party_hat`), **20 gaya pakaian** (v2.0 + v2.1: `tshirt_star`, `kimono`,
+`armor`, `tracksuit`, `doctor_scrubs`, `police_uniform`, `chef_double`), **14 aksesoris wajah** (v2.0 + v2.1: `blush`,
+`freckles`, `scar`, `eyepatch`, `face_mask`, `earrings`), **30 properti tangan** (v2.0 + v2.1: `phone`, `mic`, `umbrella`,
+`sword_prop`, `pan`, `book`, `gift`, `balloon`, `kite_spool`, `bowl`), generator kerumunan anti-kloning **`diverseFolk(v, era)`**,
+helper dialog **`speakerAt()` / `talkAt()` / `talkTiltAt()`** di `cast.ts`, serta **36 efek komik/spektakel `fx*` built-in**
+(termasuk `fxAnger` & `fxHearts`). Ekspresi diganti per kata dengan `cue(t, [[detik, ekspresi], ...])`. Detail lengkap API di `references/mesin.md`.
 
 ### 7. Cek tampilan (still) — ulangi sampai rapi
 `node scripts/stills.mjs out/r1/v_ <frame,...> 0.5` → buka `out/r1/v_sheet.jpg`. Ambil 1 frame per shot (lebih
