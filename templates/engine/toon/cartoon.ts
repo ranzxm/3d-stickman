@@ -26,7 +26,8 @@ export type CartoonHair =
   | "hijab"
   | "ponytail"
   | "bob"
-  | "neat";
+  | "neat"
+  | "helmet";
 
 export type CartoonTop =
   | "tee"
@@ -49,7 +50,10 @@ export type CartoonPose =
   | "think"
   | "cross_grumpy"
   | "talk"
-  | "wave";
+  | "wave"
+  | "sit"
+  | "drive"
+  | "sleep";
 
 export type CartoonOutfit = {
   skin?: string;
@@ -76,13 +80,14 @@ export type CartoonOutfit = {
 export type CartoonOpts = {
   pose?: CartoonPose;
   phase?: number;
-  expr?: Expr | "pout" | "determined" | "joy" | "curious" | "happy_open";
+  expr?: Expr | "pout" | "determined" | "joy" | "curious" | "happy_open" | "sleep" | "snore";
   facing?: -1 | 1;
   talk?: number;
   viseme?: Viseme;
   blink?: boolean | number;
   look?: number;
   headTilt?: number;
+  barefoot?: boolean;
   seed?: number;
 };
 
@@ -256,16 +261,26 @@ function drawUnionShapes(
   }
 }
 
-/** Draws a crisp cartoon sneaker rotated cleanly with stride pitch & foot direction. */
+/** Draws a crisp cartoon sneaker (or cozy sock when barefoot=true for bed/sleep scenes!). */
 function drawSneaker(
   g: CanvasRenderingContext2D,
   ank: P2,
   pitch: number,
   dir: number,
   col: string,
-  ol = 5.4
+  ol = 5.4,
+  barefoot = false
 ) {
   const R = (pts: P2[]) => rotPts(pts.map(([x, y]) => [ank[0] + x * dir, ank[1] + y] as P2), pitch * dir, ank);
+  if (barefoot) {
+    const sock = R([
+      [-13, -10], [8, -10], [22, -2], [32, 3], [32, 12], [20, 15], [-13, 14],
+    ]);
+    fillStroke(g, sock, "#f5f1e8", ol * 0.9);
+    const toe = R([[18, -1], [31, 3], [31, 12], [18, 14]]);
+    fillStroke(g, toe, mix(col, "#ffffff", 0.55), ol * 0.65);
+    return;
+  }
   const upper = R([
     [-14, -10], [8, -10], [20, -2], [35, 4], [37, 12], [-15, 12],
   ]);
@@ -348,7 +363,7 @@ function drawCartoonFace(
   o: CartoonOutfit,
   opts: CartoonOpts
 ) {
-  const expr = opts.expr ?? "smile";
+  const expr = opts.expr ?? (opts.pose === "sleep" ? "sleep" : "smile");
   const talk = opts.talk ?? 0;
   const viseme = opts.viseme;
   const blink = opts.blink === true ? 1 : Number(opts.blink) || 0;
@@ -366,7 +381,16 @@ function drawCartoonFace(
 
   for (const s of [-1, 1]) {
     const ex = fx + s * sep;
-    if (blink > 0.6) {
+    if (expr === "sleep" || expr === "snore") {
+      // Peaceful downward-curved closed sleeping eyelids (◡ ◡)
+      g.strokeStyle = C_INK; g.lineWidth = 5.2; g.lineCap = "round";
+      g.beginPath(); g.moveTo(ex - 13, ey - 1); g.quadraticCurveTo(ex, ey + 11, ex + 13, ey - 1); g.stroke();
+      if (o.lashes) {
+        const ox = ex + s * 13;
+        g.lineWidth = 3.6;
+        g.beginPath(); g.moveTo(ox, ey + 1); g.lineTo(ox + s * 6, ey + 6); g.stroke();
+      }
+    } else if (blink > 0.6) {
       g.strokeStyle = C_INK; g.lineWidth = 5; g.lineCap = "round";
       g.beginPath(); g.moveTo(ex - 12, ey); g.quadraticCurveTo(ex, ey + 7, ex + 12, ey); g.stroke();
     } else if (expr === "joy" || expr === "grin" || expr === "laugh" || expr === "relief") {
@@ -470,6 +494,12 @@ function drawCartoonFace(
     drawOpenD(expr === "determined" ? 20 : 25, expr === "determined" ? 19 : 24, true);
   } else if (expr === "pout" || expr === "angry" || expr === "stern") {
     g.beginPath(); g.moveTo(fx - 13, my + 8); g.quadraticCurveTo(fx, my - 3, fx + 13, my + 8); g.stroke();
+  } else if (expr === "snore") {
+    const snorePulse = Math.sin((opts.phase ?? 0) * Math.PI * 2) * 2.5;
+    g.fillStyle = C_MOUTH;
+    g.beginPath(); g.ellipse(fx, my + 6, 9 + snorePulse * 0.4, 11 + snorePulse * 0.5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  } else if (expr === "sleep") {
+    g.beginPath(); g.moveTo(fx - 12, my + 2); g.quadraticCurveTo(fx, my + 11, fx + 12, my + 2); g.stroke();
   } else if (expr === "curious" || expr === "neutral") {
     g.beginPath(); g.moveTo(fx - 10, my + 4); g.quadraticCurveTo(fx, my + 1, fx + 10, my + 3); g.stroke();
   } else {
@@ -630,6 +660,44 @@ function drawHairFront(g: CanvasRenderingContext2D, hx: number, hy: number, rx: 
       g.beginPath(); g.arc(hx + dir * 24, hy + ry + 34, 10, 0, Math.PI * 2);
       g.fillStyle = o.brooch; g.fill(); g.lineWidth = 4; g.strokeStyle = C_INK; g.stroke();
     }
+  } else if (o.hairStyle === "helmet") {
+    // Sleek open-face scooter/motorcycle helmet with racing stripe & tinted upper visor (leaves eyes & expression 100% clear!)
+    const col = o.capCol ?? "#d94a3c";
+    const acc = o.capAccent ?? "#f7f6f2";
+    const shellPath = () => {
+      g.beginPath();
+      g.ellipse(hx, hy - 8, rx * 1.15, ry * 1.12, 0, Math.PI * 0.84, Math.PI * 2.16);
+      // Right cheek guard curving cleanly up around temple -> high brow arch -> left temple -> left cheek guard
+      g.lineTo(hx + rx * 0.84, hy + 30);
+      g.quadraticCurveTo(hx + rx * 0.88, hy - 38, hx, hy - 50);
+      g.quadraticCurveTo(hx - rx * 0.88, hy - 38, hx - rx * 0.84, hy + 30);
+      g.closePath();
+    };
+    g.save();
+    shellPath();
+    g.fillStyle = col; g.fill();
+    g.clip();
+    // Center racing stripe + subtle shell shadow on far side
+    g.fillStyle = shade(col, 0.84);
+    g.fillRect(hx + (-dir > 0 ? 22 : -rx * 1.25), hy - ry * 1.3, rx * 1.1, ry * 1.9);
+    g.fillStyle = acc;
+    g.fillRect(hx + dir * 4 - 13, hy - ry * 1.3, 26, ry * 1.1);
+    g.restore();
+    shellPath();
+    g.lineWidth = ol; g.strokeStyle = C_INK; g.stroke();
+    // Flip-up translucent sky-tinted glass visor above the brow
+    const visor: P2[] = [
+      [hx - rx * 0.72, hy - 56],
+      ...quadPts([hx - rx * 0.72, hy - 56], [hx + dir * rx * 0.25, hy - 68], [hx + dir * rx * 1.14, hy - 44], 8),
+      [hx + dir * rx * 1.10, hy - 22],
+      ...quadPts([hx + dir * rx * 1.10, hy - 22], [hx + dir * rx * 0.22, hy - 42], [hx - rx * 0.64, hy - 34], 8),
+    ];
+    fillStroke(g, visor, "rgba(170, 228, 255, 0.42)", ol * 0.82);
+    // Glossy visor highlight streak & helmet pivot rivet
+    g.strokeStyle = "rgba(255,255,255,0.82)"; g.lineWidth = 4.2; g.lineCap = "round";
+    drawPath(g, [[hx + dir * 18, hy - 48], [hx + dir * 58, hy - 40]], false); g.stroke();
+    g.beginPath(); g.arc(hx - dir * rx * 0.72, hy - 42, 7.5, 0, Math.PI * 2);
+    g.fillStyle = "#3a404c"; g.fill(); g.lineWidth = 3.2; g.strokeStyle = C_INK; g.stroke();
   } else {
     const bangs: P2[] = [
       [hx - rx * 1.02, hy - 6], [hx - rx * 0.94, hy - ry * 0.82], [hx - rx * 0.4, hy - ry * 1.08],
@@ -830,6 +898,82 @@ export function drawCartoonBody(p: Pen, o: CartoonOutfit, opts: CartoonOpts = {}
     shL = [248, hipY - 170]; shR = [352, hipY - 170];
     elL = [218, hipY - 82]; wrL = [212, hipY + 6]; handL = "relaxed";
     elR = [416, hipY - 180]; wrR = [464 + wv, hipY - 270]; handR = "open";
+  } else if (pose === "sit") {
+    // Natural seated pose on bench/chair: pelvis lowered, thighs angled forward, knees bent ~90 deg, feet planted on ground!
+    const talking = (opts.talk ?? 0) > 0.08;
+    const talkWave = talking ? Math.sin(two * ph * 2) * 14 : 0;
+    hipY = 742;
+    torsoLean = -2 * dir;
+    hipL = [278, hipY]; hipR = [318, hipY];
+    // Stagger knees cleanly in 3/4 view so both thighs & shins read distinctly!
+    kneeL = [278 + dir * (dir > 0 ? 94 : 102), hipY + (dir > 0 ? 32 : 24)];
+    ankL = [278 + dir * (dir > 0 ? 104 : 114), sole - 4];
+    kneeR = [318 + dir * (dir > 0 ? 102 : 94), hipY + (dir > 0 ? 24 : 32)];
+    ankR = [318 + dir * (dir > 0 ? 114 : 104), sole - 4];
+    pitchL = 0; pitchR = 0;
+    shL = [254, hipY - 168]; shR = [346, hipY - 168];
+    if (dir > 0) {
+      // Near arm (L) rests casually on lap; far arm (R) rests near front knee or gestures gently if talking
+      elL = [238, hipY - 76]; wrL = [316, hipY - 12]; handL = "relaxed"; armLFront = true;
+      elR = [386, hipY - 80]; wrR = talking ? [424, hipY - 102 + talkWave] : [376, hipY - 14];
+      handR = talking ? "open" : "relaxed"; armRFront = false;
+    } else {
+      // Mirror: near arm (R) rests on lap; far arm (L) rests near front knee or gestures if talking
+      elR = [362, hipY - 76]; wrR = [284, hipY - 12]; handR = "relaxed"; armRFront = true;
+      elL = [214, hipY - 80]; wrL = talking ? [176, hipY - 102 + talkWave] : [224, hipY - 14];
+      handL = talking ? "open" : "relaxed"; armLFront = false;
+    }
+  } else if (pose === "drive") {
+    // Driving / riding pose (scooter, motorcycle, or car): alert forward lean, near arm across chest + far arm forward gripping handlebars/steering wheel!
+    const vib = Math.sin(two * ph * 6) * 3.0;
+    const steerBob = Math.sin(two * ph * 2) * 5;
+    hipY = 724 + vib;
+    torsoLean = 9 * dir;
+    hipL = [282, hipY]; hipR = [314, hipY];
+    kneeL = [282 + dir * (dir > 0 ? 106 : 116), hipY + (dir > 0 ? 28 : 20)];
+    ankL = [282 + dir * (dir > 0 ? 128 : 140), sole - 36];
+    kneeR = [314 + dir * (dir > 0 ? 116 : 106), hipY + (dir > 0 ? 20 : 28)];
+    ankR = [314 + dir * (dir > 0 ? 140 : 128), sole - 36];
+    pitchL = rad(-14); pitchR = rad(-14);
+    shL = [258, hipY - 166]; shR = [342, hipY - 166];
+    if (dir > 0) {
+      // Near arm (L, back-side shoulder) reaches smoothly down-forward to near grip; far arm (R) reaches ahead to far grip!
+      elL = [318, hipY - 78]; wrL = [416, hipY - 108 + steerBob]; handL = "fist"; armLFront = true;
+      elR = [398, hipY - 92]; wrR = [462, hipY - 120 - steerBob]; handR = "fist"; armRFront = false;
+    } else {
+      // Mirror facing left (-1): near arm (R) in front, far arm (L) behind!
+      elR = [282, hipY - 78]; wrR = [184, hipY - 108 + steerBob]; handR = "fist"; armRFront = true;
+      elL = [202, hipY - 92]; wrL = [138, hipY - 120 - steerBob]; handL = "fist"; armLFront = false;
+    }
+  } else if (pose === "sleep") {
+    // Cozy lying-down sleep pose (auto-rotated horizontal at 1:1 full scale by cartoonPerson() in stage.ts!):
+    //   - Mattress/pillow side is -dir (bottom after +-90 deg roll); belly/knees face +dir (UP toward ceiling!)
+    const breath = Math.sin(two * ph) * 4.5;
+    hipY = 636;
+    torsoLean = -3 * dir;
+    headTilt = (opts.headTilt ?? 0) + 10 * dir;
+    hipL = [278, hipY]; hipR = [322, hipY];
+    // Staggered cozy bent knees pointing gently up (+dir) while lying down!
+    if (dir > 0) {
+      ankL = [282, sole - 10]; // bottom leg softly extended on mattress
+      ankR = [308, sole - 34]; // top leg gently bent in a relaxed sleep curve
+    } else {
+      ankR = [318, sole - 10];
+      ankL = [292, sole - 34];
+    }
+    kneeL = ik2D(hipL, ankL, L1, L2, dir);
+    kneeR = ik2D(hipR, ankR, L1, L2, dir);
+    pitchL = rad(16); pitchR = rad(20);
+    shL = [252, hipY - 166]; shR = [348, hipY - 166];
+    if (dir > 0) {
+      // Bottom/pillow-side arm (L) tucked softly under cheek/pillow; top arm (R) draped gently over belly!
+      elL = [198, hipY - 208]; wrL = [234, hipY - 250]; handL = "relaxed"; armLFront = false;
+      elR = [374, hipY - 94 + breath]; wrR = [308, hipY - 46 + breath]; handR = "relaxed"; armRFront = true;
+    } else {
+      // Mirror: bottom/pillow-side arm (R) tucked under cheek/pillow; top arm (L) draped gently over belly!
+      elR = [402, hipY - 208]; wrR = [366, hipY - 250]; handR = "relaxed"; armRFront = false;
+      elL = [226, hipY - 94 + breath]; wrL = [292, hipY - 46 + breath]; handL = "relaxed"; armLFront = true;
+    }
   }
 
   // ---- 1. Draw Lower Body (Seamless 2-Pass Union Pants / Shorts + Skin Legs + Sneakers!) ----
@@ -854,8 +998,8 @@ export function drawCartoonBody(p: Pen, o: CartoonOutfit, opts: CartoonOpts = {}
     });
     g.strokeStyle = C_INK; g.lineWidth = ol * 0.78; g.lineCap = "round";
     drawPath(g, [[cxHip, hy + 32], [cxHip, hy + 16]], false); g.stroke();
-    drawSneaker(g, ankL, pitchL, dirL, shoeCol, ol * 0.92);
-    drawSneaker(g, ankR, pitchR, dirR, shoeCol, ol * 0.92);
+    drawSneaker(g, ankL, pitchL, dirL, shoeCol, ol * 0.92, !!opts.barefoot);
+    drawSneaker(g, ankR, pitchR, dirR, shoeCol, ol * 0.92, !!opts.barefoot);
   } else {
     // Crisp 2-segment articulated skin legs (far leg first, near leg second) + sneakers + shorts attached cleanly to hips!
     const farFirst: Array<[P2, P2, P2, number, number]> =
@@ -864,18 +1008,19 @@ export function drawCartoonBody(p: Pen, o: CartoonOutfit, opts: CartoonOpts = {}
         : [[hipR, kneeR, ankR, pitchR, dirR], [hipL, kneeL, ankL, pitchL, dirL]];
     for (const [h, k, a, pt, d] of farFirst) {
       drawJointedLimb(g, h, k, a, 28, 24, 20, skin, ol);
-      drawSneaker(g, a, pt, d, shoeCol, ol * 0.92);
+      drawSneaker(g, a, pt, d, shoeCol, ol * 0.92, !!opts.barefoot);
     }
-    // Shorts stay locked to hip/thigh coordinates BEFORE torsoLean so shorts NEVER detach from thighs while sprinting!
+    // Shorts stay locked to hip/thigh coordinates BEFORE torsoLean so shorts NEVER detach from thighs while sprinting or sitting!
     if (isShorts) {
+      const seatFrac = pose === "sit" || pose === "drive" ? 0.58 : 0.48;
       const waistPoly: P2[] = [
         [hipL[0] - 20, hy - 14], [hipR[0] + 20, hy - 14],
         [hipR[0] + 22, hy + 30], [cxHip, hy + 36], [hipL[0] - 22, hy + 30],
       ];
-      const midL = lerp2(hipL, kneeL, 0.48);
-      const midR = lerp2(hipR, kneeR, 0.48);
-      const thighL = tubePoly(hipL, lerp2(hipL, midL, 0.5), midL, 48, 44, false).poly;
-      const thighR = tubePoly(hipR, lerp2(hipR, midR, 0.5), midR, 48, 44, false).poly;
+      const midL = lerp2(hipL, kneeL, seatFrac);
+      const midR = lerp2(hipR, kneeR, seatFrac);
+      const thighL = tubePoly(hipL, lerp2(hipL, midL, 0.5), midL, 48, 42, true).poly;
+      const thighR = tubePoly(hipR, lerp2(hipR, midR, 0.5), midR, 48, 42, true).poly;
       drawUnionShapes(g, [waistPoly, thighL, thighR], o.bottomCol, ol, () => {
         if (o.bottomStyle === "shorts_sport") {
           g.strokeStyle = o.bottomAccent ?? "#f6f5f0";
@@ -903,10 +1048,34 @@ export function drawCartoonBody(p: Pen, o: CartoonOutfit, opts: CartoonOpts = {}
   }
 
   if (o.bottomStyle === "skirt") {
-    const skirt: P2[] = [
-      [hipL[0] - 16, hy - 12], [hipR[0] + 16, hy - 12],
-      [hipR[0] + 58, hy + 195], [cxHip, hy + 206], [hipL[0] - 58, hy + 195],
-    ];
+    // Skirt drapes gracefully forward over lap & knees when seated/driving (symmetric for facing +1 and -1)!
+    let skirt: P2[];
+    if (pose === "sit" || pose === "drive") {
+      if (dir > 0) {
+        skirt = [
+          [hipL[0] - 18, hy - 14],
+          [hipR[0] + 18, hy - 14],
+          [kneeR[0] + 24, kneeR[1] - 4],
+          [kneeR[0] + 32, kneeR[1] + 94],
+          [kneeL[0] + 6, kneeL[1] + 96],
+          [hipL[0] - 24, hy + 84],
+        ];
+      } else {
+        skirt = [
+          [hipR[0] + 18, hy - 14],
+          [hipL[0] - 18, hy - 14],
+          [kneeL[0] - 24, kneeL[1] - 4],
+          [kneeL[0] - 32, kneeL[1] + 94],
+          [kneeR[0] - 6, kneeR[1] + 96],
+          [hipR[0] + 24, hy + 84],
+        ];
+      }
+    } else {
+      skirt = [
+        [hipL[0] - 16, hy - 12], [hipR[0] + 16, hy - 12],
+        [hipR[0] + 58, hy + 195], [cxHip, hy + 206], [hipL[0] - 58, hy + 195],
+      ];
+    }
     fillStroke(g, skirt, o.bottomCol, ol);
   }
 

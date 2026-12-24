@@ -2659,3 +2659,32 @@ export const fxHearts = (p: Pen, t: number, seed = 1) => {
     p.poly(pts, cols[i % cols.length], 5);
   }
 };
+
+/** v3.0 floating cartoon "Zzz" sleep letters drifting gently upward on a 360 x 360 canvas; t in 0..1 */
+export const fxZzz = (p: Pen, t: number, col = "#8fd6ff") => {
+  const g = p.g;
+  const u = ((t % 1) + 1) % 1;
+  const drawZ = (cx: number, cy: number, sz: number, alpha: number, tilt: number) => {
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(cx, cy);
+    g.rotate(tilt);
+    const pts: P2[] = [
+      [-sz * 0.52, -sz * 0.56], [sz * 0.52, -sz * 0.56],
+      [-sz * 0.52, sz * 0.56], [sz * 0.52, sz * 0.56],
+    ];
+    g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.lineWidth = sz * 0.42; g.strokeStyle = INK; g.stroke();
+    g.lineWidth = sz * 0.22; g.strokeStyle = col; g.stroke();
+    g.restore();
+  };
+  for (let i = 0; i < 3; i++) {
+    const k = (u + i / 3) % 1;
+    const x = 96 + k * 155 + Math.sin(k * Math.PI * 2 + i) * 14;
+    const y = 305 - k * 235;
+    const sz = 28 + k * 44;
+    const alpha = Math.sin(Math.min(1, k * 1.1) * Math.PI);
+    drawZ(x, y, sz, alpha, -0.14 + Math.sin(k * 6) * 0.08);
+  }
+};

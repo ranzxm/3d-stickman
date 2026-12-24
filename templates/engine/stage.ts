@@ -273,7 +273,8 @@ export function person(
 
 export type CartoonWho = { i: number; o: CartoonOutfit; okey: string };
 
-/** Places a v3.0 Modern 2D Vector Cartoon character (`cartoon.ts`) into the 3D Stage with automatic LOD tier & cache key. */
+/** Places a v3.0 Modern 2D Vector Cartoon character (`cartoon.ts`) into the 3D Stage with automatic LOD tier & cache key.
+ * When `opts.pose === "sleep"` and `roll === 0`, automatically lays the card horizontally at 1:1 full scale so `(x, y, z)` is the bed/sofa surface center! */
 export function cartoonPerson(
   cam: CamInfo,
   who: CartoonWho,
@@ -285,12 +286,19 @@ export function cartoonPerson(
   roll = 0,
   mirror = false
 ): Place {
-  const d = cam.pos.distanceTo(tmpV.set(x, y + 1.2, z)) / scale;
+  const dir = opts.facing ?? 1;
+  let px = x, py = y, r = roll;
+  if (opts.pose === "sleep" && roll === 0) {
+    r = dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+    px = x + 385 * SU * scale * dir;
+    py = y + 86 * SU * scale;
+  }
+  const d = cam.pos.distanceTo(tmpV.set(px, py + 0.8, z)) / scale;
   const [w, h, k] = tier(d);
   const seed = ((who.i * 5 + 3) % 7) + 1;
   const o2: CartoonOpts = { ...opts, seed };
   const key = `C|${who.okey}|${fkey(o2)}`;
-  return { key, x, y, z, scale, mirror, roll, draw: (p) => drawCartoonBody(p, who.o, o2), size: [w, h, k] };
+  return { key, x: px, y: py, z, scale, mirror, roll: r, draw: (p) => drawCartoonBody(p, who.o, o2), size: [w, h, k] };
 }
 
 /** Slope-aware soft radial contact shadow (works cleanly on both flat floors AND sloped heightmap terrain!). */
