@@ -20,6 +20,13 @@ export interface StylizeGLBOptions {
   outlineThickness?: number;
   outlineColor?: string;
   outlineSkip?: string[];
+  /**
+   * Auto-smooth split flat-shaded vertex normals (in degrees, default 65 for smooth Blender-like shading;
+   * set `false` to preserve hard low-poly facets). Works safely on both static Meshes and SkinnedMeshes!
+   */
+  smoothNormals?: boolean | number;
+  /** Hide built-in material slots by substring (e.g. `["face"]` to replace static GLB eyes with 2D animated face decal). */
+  hideMaterials?: string[];
   /** Override roughness range in stylized3d mode for cohesive matte-satin look (default [0.45, 0.88]). */
   roughnessRange?: [number, number];
   castShadow?: boolean;
@@ -50,6 +57,70 @@ export function makeOutlineMaterial(thickness = 0.022, color = "#0b0b12"): THREE
   };
   mat.customProgramCacheKey = () => `invHullV3_${thickness.toFixed(4)}_${color}`;
   return mat;
+}
+
+/**
+ * Smooths split flat-shaded vertex normals in-place using a crease-angle threshold (degrees) while
+ * preserving `skinIndex` / `skinWeight` and material groups! Turns faceted low-poly GLBs silky-smooth
+ * like Blender Shade Smooth + Auto Smooth without altering vertex count or breaking rigging.
+ */
+export function smoothMeshNormals(geo: THREE.BufferGeometry, creaseAngleDeg = 65): void {
+  const pos = geo.attributes.position as THREE.BufferAttribute | undefined;
+  if (!pos) return;
+  if (!geo.attributes.normal) geo.computeVertexNormals();
+  const norm = geo.attributes.normal as THREE.BufferAttribute;
+
+  // Map each vertex index to its material group so hair/clothes normals never bleed into skin!
+  const matOf = new Int32Array(pos.count).fill(-1);
+  if (geo.groups && geo.groups.length > 0) {
+    const idx = geo.index;
+    for (const g of geo.groups) {
+      const mIdx = g.materialIndex ?? 0;
+      const end = g.start + g.count;
+      if (idx) {
+        for (let k = g.start; k < end; k++) matOf[idx.getX(k)] = mIdx;
+      } else {
+        for (let k = g.start; k < end; k++) matOf[k] = mIdx;
+      }
+    }
+  }
+
+  const buckets = new Map<string, number[]>();
+  const keyOf = (i: number) =>
+    `${matOf[i]}_${Math.round(pos.getX(i) * 1e4)}_${Math.round(pos.getY(i) * 1e4)}_${Math.round(pos.getZ(i) * 1e4)}`;
+  for (let i = 0; i < pos.count; i++) {
+    const k = keyOf(i);
+    let arr = buckets.get(k);
+    if (!arr) { arr = []; buckets.set(k, arr); }
+    arr.push(i);
+  }
+
+  const cosThresh = Math.cos((creaseAngleDeg * Math.PI) / 180);
+  const out = new Float32Array(pos.count * 3);
+  for (const idxs of buckets.values()) {
+    if (idxs.length === 1) {
+      const i = idxs[0];
+      out[i * 3] = norm.getX(i);
+      out[i * 3 + 1] = norm.getY(i);
+      out[i * 3 + 2] = norm.getZ(i);
+      continue;
+    }
+    for (const i of idxs) {
+      const nxi = norm.getX(i), nyi = norm.getY(i), nzi = norm.getZ(i);
+      let ax = 0, ay = 0, az = 0;
+      for (const j of idxs) {
+        const nxj = norm.getX(j), nyj = norm.getY(j), nzj = norm.getZ(j);
+        if (nxi * nxj + nyi * nyj + nzi * nzj >= cosThresh) {
+          ax += nxj; ay += nyj; az += nzj;
+        }
+      }
+      const len = Math.hypot(ax, ay, az) || 1;
+      out[i * 3] = ax / len;
+      out[i * 3 + 1] = ay / len;
+      out[i * 3 + 2] = az / len;
+    }
+  }
+  geo.setAttribute("normal", new THREE.BufferAttribute(out, 3));
 }
 
 /**
@@ -115,14 +186,23 @@ export function addInvertedHullOutline(root: THREE.Object3D, opts: OutlineOption
     }
 
     const smoothGeo = buildSmoothOutlineGeometry(m.geometry);
+    // Respect hidden sub-materials (e.g. hidden static GLB "Face") so outline never draws floating dots!
+    let finalOutlineMat: THREE.Material | THREE.Material[] = outlineMat;
+    if (Array.isArray(m.material) && m.material.some((mt) => mt && !mt.visible)) {
+      const hiddenMat = new THREE.MeshBasicMaterial({ visible: false });
+      finalOutlineMat = m.material.map((mt) => (mt && !mt.visible ? hiddenMat : outlineMat!));
+    } else if (!Array.isArray(m.material) && m.material && !m.material.visible) {
+      continue;
+    }
+
     let out: THREE.Mesh;
     if ((m as THREE.SkinnedMesh).isSkinnedMesh) {
       const sm = m as THREE.SkinnedMesh;
-      const om = new THREE.SkinnedMesh(smoothGeo, outlineMat);
+      const om = new THREE.SkinnedMesh(smoothGeo, finalOutlineMat);
       om.bind(sm.skeleton, sm.bindMatrix);
       out = om;
     } else {
-      out = new THREE.Mesh(smoothGeo, outlineMat);
+      out = new THREE.Mesh(smoothGeo, finalOutlineMat);
     }
     out.name = `${m.name}_outline`;
     out.userData.__isOutline = true;
@@ -136,11 +216,13 @@ export function addInvertedHullOutline(root: THREE.Object3D, opts: OutlineOption
   }
 }
 
-/** Harmonizes materials, shadows, and optional character outlines of any loaded GLB into the active VisualStyle. */
+/** Harmonizes materials, shadows, smooth shading, and optional character outlines of any loaded GLB into the active VisualStyle. */
 export function stylizeGLB(root: THREE.Object3D, opts: StylizeGLBOptions) {
   const [rMin, rMax] = opts.roughnessRange ?? [0.44, 0.88];
   const castShadow = opts.castShadow ?? true;
   const receiveShadow = opts.receiveShadow ?? true;
+  const smoothDeg = opts.smoothNormals === false ? 0 : typeof opts.smoothNormals === "number" ? opts.smoothNormals : 65;
+  const hideRules = (opts.hideMaterials ?? []).map((s) => s.toLowerCase());
 
   root.traverse((o) => {
     const m = o as THREE.Mesh;
@@ -148,13 +230,18 @@ export function stylizeGLB(root: THREE.Object3D, opts: StylizeGLBOptions) {
     m.castShadow = castShadow;
     m.receiveShadow = receiveShadow;
     if (opts.noInk) m.layers.set(NOINK);
+    if (smoothDeg > 0 && m.geometry) {
+      smoothMeshNormals(m.geometry, smoothDeg);
+    }
 
     const convert = (mat: THREE.Material): THREE.Material => {
       const src = mat as THREE.MeshStandardMaterial;
+      const hidden = hideRules.length > 0 && hideRules.some((r) => (src.name || "").toLowerCase().includes(r));
       if (opts.style === "toon2d") {
         // Convert PBR material -> Two-Tone Lambert so GLB assets match classic Vasa ink shading!
-        return twoTone(
+        const lam = twoTone(
           new THREE.MeshLambertMaterial({
+            name: src.name,
             color: src.color ? src.color.clone() : new THREE.Color("#ffffff"),
             map: src.map ?? null,
             alphaTest: src.alphaTest ?? 0,
@@ -166,21 +253,35 @@ export function stylizeGLB(root: THREE.Object3D, opts: StylizeGLBOptions) {
             emissiveIntensity: src.emissiveIntensity ?? 0,
           })
         );
+        if (hidden) lam.visible = false;
+        return lam;
       }
-      // "stylized3d" mode: keep clean MeshStandardMaterial, calibrate roughness/metalness for soft Blender-EEVEE look
+      // "stylized3d" mode: keep clean MeshStandardMaterial, calibrate roughness/metalness for soft matte Blender-EEVEE look
       if (src.isMeshStandardMaterial) {
-        src.roughness = THREE.MathUtils.clamp(src.roughness ?? 0.72, rMin, rMax);
-        src.metalness = THREE.MathUtils.clamp(src.metalness ?? 0.04, 0, 0.45);
-        src.envMapIntensity = 0.65;
+        const mn = (src.name || "").toLowerCase();
+        const isMetal =
+          (src.metalness ?? 0) > 0.75 ||
+          /\b(metal|gold|silver|iron|steel|armor|armour|brass|bronze|chrome)\b/.test(mn);
+        const minR = isMetal ? Math.min(rMin, 0.34) : Math.max(rMin, 0.86);
+        src.roughness = THREE.MathUtils.clamp(src.roughness ?? 0.90, minR, Math.max(rMax, 0.95));
+        src.metalness = isMetal ? THREE.MathUtils.clamp(src.metalness ?? 0.65, 0.35, 0.78) : 0.0;
+        src.envMapIntensity = isMetal ? 0.80 : 0.35;
+        if (!isMetal && "clearcoat" in src) (src as THREE.MeshPhysicalMaterial).clearcoat = 0;
+        if (smoothDeg > 0) src.flatShading = false;
+        if (hidden) src.visible = false;
+        src.needsUpdate = true;
         return src;
       }
-      return new THREE.MeshStandardMaterial({
+      const std = new THREE.MeshStandardMaterial({
+        name: src.name,
         color: src.color ? src.color.clone() : new THREE.Color("#ffffff"),
         map: src.map ?? null,
         roughness: 0.74,
         metalness: 0.04,
         side: src.side,
       });
+      if (hidden) std.visible = false;
+      return std;
     };
 
     if (Array.isArray(m.material)) m.material = m.material.map(convert);

@@ -102,57 +102,92 @@ export function drawFaceOverlay(
     lookY?: number;
     blush?: boolean;
     moustache?: boolean;
+    sweat?: boolean;
     ink?: string;
   } = {}
 ) {
-  const cx = w * 0.5 + (opts.lookX ?? 0) * w * 0.05;
-  const cy = h * 0.5 + (opts.lookY ?? 0) * h * 0.04;
+  const cx = w * 0.5 + (opts.lookX ?? 0) * w * 0.06;
+  const cy = h * 0.52 + (opts.lookY ?? 0) * h * 0.05;
   const ink = opts.ink ?? "#181524";
   const expr = opts.expr ?? "neutral";
   const viseme = opts.viseme ?? "closed";
-  const s = w / 512;
+  const s = (w / 512) * 1.32;
 
+  // Soft rosy cheek blush
   if (opts.blush !== false) {
-    for (const dx of [-102 * s, 102 * s]) {
-      const gr = g.createRadialGradient(cx + dx, cy + 28 * s, 4 * s, cx + dx, cy + 28 * s, 44 * s);
-      gr.addColorStop(0, "rgba(244, 148, 160, 0.44)");
-      gr.addColorStop(1, "rgba(244, 148, 160, 0)");
+    for (const dx of [-114 * s, 114 * s]) {
+      const gr = g.createRadialGradient(cx + dx, cy + 32 * s, 4 * s, cx + dx, cy + 32 * s, 44 * s);
+      gr.addColorStop(0, "rgba(244, 118, 136, 0.44)");
+      gr.addColorStop(1, "rgba(244, 118, 136, 0)");
       g.fillStyle = gr;
       g.beginPath();
-      g.arc(cx + dx, cy + 28 * s, 44 * s, 0, Math.PI * 2);
+      g.arc(cx + dx, cy + 32 * s, 44 * s, 0, Math.PI * 2);
       g.fill();
     }
   }
 
+  // Sweat drop for shock / worried
+  if (opts.sweat || expr === "worried") {
+    const sx = cx + 132 * s;
+    const sy = cy - 68 * s;
+    g.fillStyle = "#8fd8ff";
+    g.strokeStyle = ink;
+    g.lineWidth = 4.5 * s;
+    g.beginPath();
+    g.moveTo(sx, sy - 24 * s);
+    g.quadraticCurveTo(sx + 18 * s, sy + 8 * s, sx, sy + 20 * s);
+    g.quadraticCurveTo(sx - 18 * s, sy + 8 * s, sx, sy - 24 * s);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = "#ffffff";
+    g.beginPath();
+    g.arc(sx - 4 * s, sy + 4 * s, 4 * s, 0, Math.PI * 2);
+    g.fill();
+  }
+
   // Eyes
-  const sep = 62 * s;
+  const sep = 68 * s;
   const ey = cy - 16 * s;
   const blink = opts.blink ?? 0;
   for (const side of [-1, 1]) {
     const ex = cx + side * sep;
     if (blink > 0.65) {
-      g.strokeStyle = ink; g.lineWidth = 8 * s; g.lineCap = "round";
-      g.beginPath(); g.moveTo(ex - 20 * s, ey); g.quadraticCurveTo(ex, ey + 8 * s, ex + 20 * s, ey); g.stroke();
+      g.strokeStyle = ink; g.lineWidth = 9 * s; g.lineCap = "round";
+      g.beginPath(); g.moveTo(ex - 22 * s, ey); g.quadraticCurveTo(ex, ey + 10 * s, ex + 22 * s, ey); g.stroke();
+    } else if (expr === "excited") {
+      // Happy crescent eyes ^ ^
+      g.strokeStyle = ink; g.lineWidth = 10 * s; g.lineCap = "round";
+      g.beginPath(); g.moveTo(ex - 22 * s, ey + 6 * s); g.quadraticCurveTo(ex, ey - 22 * s, ex + 22 * s, ey + 6 * s); g.stroke();
     } else if (expr === "worried" || expr === "shock") {
       g.fillStyle = "#ffffff"; g.strokeStyle = ink; g.lineWidth = 6 * s;
-      g.beginPath(); g.ellipse(ex, ey, 22 * s, 26 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.fillStyle = ink; g.beginPath(); g.arc(ex, ey + 2 * s, 9 * s, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#ffffff"; g.beginPath(); g.arc(ex + 3 * s, ey - 2 * s, 3 * s, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(ex, ey, 26 * s, 30 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = ink; g.beginPath(); g.arc(ex, ey + 2 * s, 10 * s, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#ffffff"; g.beginPath(); g.arc(ex + 3 * s, ey - 3 * s, 3.5 * s, 0, Math.PI * 2); g.fill();
     } else {
-      g.fillStyle = ink; g.beginPath(); g.arc(ex, ey, 20 * s, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#ffffff"; g.beginPath(); g.arc(ex - 6 * s, ey - 6 * s, 6 * s, 0, Math.PI * 2); g.fill();
+      // Stylized expressive cartoon eye with white sclera rim & dual highlight
+      g.fillStyle = "#ffffff"; g.strokeStyle = ink; g.lineWidth = 5 * s;
+      g.beginPath(); g.ellipse(ex, ey, 22 * s, 25 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = ink; g.beginPath(); g.ellipse(ex, ey + 1 * s, 15 * s, 18 * s, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#ffffff"; g.beginPath(); g.arc(ex - 5 * s, ey - 6 * s, 6 * s, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(ex + 5 * s, ey + 6 * s, 2.8 * s, 0, Math.PI * 2); g.fill();
+      if (expr === "smug") {
+        // Half-lidded smug upper eyelid
+        g.fillStyle = ink;
+        g.fillRect(ex - 24 * s, ey - 26 * s, 48 * s, 12 * s);
+      }
     }
   }
 
   // Eyebrows
-  g.strokeStyle = ink; g.lineWidth = 9 * s; g.lineCap = "round";
+  g.strokeStyle = ink; g.lineWidth = 10 * s; g.lineCap = "round";
   for (const side of [-1, 1]) {
     const ex = cx + side * sep;
-    const tilt = expr === "angry" ? -12 * side * s : expr === "sad" || expr === "worried" ? 10 * side * s : 0;
-    const lift = expr === "smug" && side === 1 ? -14 * s : expr === "shock" ? -16 * s : 0;
+    const tilt = expr === "angry" ? -16 * side * s : expr === "sad" || expr === "worried" ? 13 * side * s : 0;
+    const lift = expr === "smug" && side === 1 ? -16 * s : expr === "shock" || expr === "excited" ? -16 * s : 0;
     g.beginPath();
-    g.moveTo(ex - 24 * s, ey - 42 * s + lift - tilt * 0.5);
-    g.quadraticCurveTo(ex, ey - 50 * s + lift, ex + 24 * s, ey - 42 * s + lift + tilt * 0.5);
+    g.moveTo(ex - 26 * s, ey - 46 * s + lift - tilt * 0.5);
+    g.quadraticCurveTo(ex, ey - 54 * s + lift, ex + 26 * s, ey - 46 * s + lift + tilt * 0.5);
     g.stroke();
   }
 
@@ -170,29 +205,63 @@ export function drawFaceOverlay(
   }
 
   // Viseme Mouth
-  const my = (opts.moustache ? cy + 62 : cy + 50) * s;
-  g.strokeStyle = ink; g.lineWidth = 7 * s; g.lineCap = "round";
+  const my = cy + (opts.moustache ? 68 : 56) * s;
+  g.strokeStyle = ink; g.lineWidth = 7 * s; g.lineCap = "round"; g.lineJoin = "round";
   if (viseme === "open" || (viseme === "closed" && (expr === "grin" || expr === "excited"))) {
-    g.fillStyle = "#7a202c";
+    // Open D-shaped joyful/speaking mouth with upper teeth & pink tongue
+    g.save();
     g.beginPath();
-    g.ellipse(cx, my + 8 * s, 44 * s, 28 * s, 0, 0, Math.PI * 2);
-    g.fill(); g.stroke();
-    g.fillStyle = "#e87082";
-    g.beginPath(); g.ellipse(cx, my + 22 * s, 26 * s, 12 * s, 0, 0, Math.PI * 2); g.fill();
+    g.moveTo(cx - 46 * s, my - 6 * s);
+    g.quadraticCurveTo(cx, my - 12 * s, cx + 46 * s, my - 6 * s);
+    g.quadraticCurveTo(cx + 42 * s, my + 44 * s, cx, my + 44 * s);
+    g.quadraticCurveTo(cx - 42 * s, my + 44 * s, cx - 46 * s, my - 6 * s);
+    g.closePath();
+    g.fillStyle = "#6e1c28";
+    g.fill();
+    g.clip();
+    // Upper teeth
+    g.fillStyle = "#ffffff";
+    g.fillRect(cx - 48 * s, my - 14 * s, 96 * s, 16 * s);
+    // Tongue
+    g.fillStyle = "#eb6e82";
+    g.beginPath(); g.ellipse(cx, my + 38 * s, 30 * s, 18 * s, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+    // Re-stroke crisp outline
+    g.beginPath();
+    g.moveTo(cx - 46 * s, my - 6 * s);
+    g.quadraticCurveTo(cx, my - 12 * s, cx + 46 * s, my - 6 * s);
+    g.quadraticCurveTo(cx + 42 * s, my + 44 * s, cx, my + 44 * s);
+    g.quadraticCurveTo(cx - 42 * s, my + 44 * s, cx - 46 * s, my - 6 * s);
+    g.closePath();
+    g.stroke();
   } else if (viseme === "round" || expr === "shock") {
-    g.fillStyle = "#7a202c";
-    g.beginPath(); g.ellipse(cx, my + 6 * s, 22 * s, 26 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = "#6e1c28";
+    g.beginPath(); g.ellipse(cx, my + 12 * s, 22 * s, 28 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = "#eb6e82";
+    g.beginPath(); g.ellipse(cx, my + 28 * s, 14 * s, 9 * s, 0, 0, Math.PI * 2); g.fill();
   } else if (viseme === "wide") {
     g.fillStyle = "#ffffff";
-    g.beginPath(); g.ellipse(cx, my + 4 * s, 46 * s, 14 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(cx, my + 8 * s, 46 * s, 15 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
   } else if (viseme === "narrow") {
-    g.fillStyle = "#7a202c";
-    g.beginPath(); g.ellipse(cx, my + 4 * s, 26 * s, 10 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  } else {
-    const curve = expr === "sad" || expr === "worried" || expr === "angry" ? -16 * s : 20 * s;
+    g.fillStyle = "#6e1c28";
+    g.beginPath(); g.ellipse(cx, my + 8 * s, 26 * s, 11 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  } else if (expr === "angry") {
+    // Gritted angry frown
     g.beginPath();
-    g.moveTo(cx - 34 * s, my);
-    g.quadraticCurveTo(cx, my + curve, cx + 34 * s, my);
+    g.moveTo(cx - 34 * s, my + 18 * s);
+    g.quadraticCurveTo(cx, my - 6 * s, cx + 34 * s, my + 18 * s);
+    g.stroke();
+  } else if (expr === "smug") {
+    // Asymmetric smirk
+    g.beginPath();
+    g.moveTo(cx - 28 * s, my + 10 * s);
+    g.quadraticCurveTo(cx + 8 * s, my + 16 * s, cx + 36 * s, my - 8 * s);
+    g.stroke();
+  } else {
+    const curve = expr === "sad" || expr === "worried" ? -18 * s : 24 * s;
+    g.beginPath();
+    g.moveTo(cx - 34 * s, my + 6 * s);
+    g.quadraticCurveTo(cx, my + 6 * s + curve, cx + 34 * s, my + 6 * s);
     g.stroke();
   }
 }

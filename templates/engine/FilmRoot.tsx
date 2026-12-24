@@ -21,7 +21,7 @@ import {
   EffectPass,
   Effect,
 } from "postprocessing";
-import { InkPass, noInkFallback } from "./ink";
+import { InkPass, NOINK, noInkFallback } from "./ink";
 import { LensBlur, GrainEffect } from "./lensblur";
 import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "./grade";
 import type { LightName } from "./lights";
@@ -171,6 +171,7 @@ function Inner<K>({ id, assets, style, createWorld, lightForShot, dofAt }: Inner
   const passes = useMemo(() => {
     const c = new EffectComposer(gl, { multisampling: 4, frameBufferType: THREE.HalfFloatType });
     const cam = camera as THREE.PerspectiveCamera;
+    cam.layers.enable(NOINK);
     c.addPass(new RenderPass(scene, cam));
     let lensPrePass: EffectPass | null = null;
     let lensMainPass: EffectPass | null = null;

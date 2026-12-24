@@ -5,6 +5,7 @@
 //   - Helpers: person, blob, lidAt, cue, viewOf, light2D
 import * as THREE from "three";
 import { Pen, bodyFront, bodySide, fxShadow, fxContact, type Outfit, type FrontOpts, type SideOpts } from "./toon/core";
+import { drawCartoonBody, type CartoonOutfit, type CartoonOpts } from "./toon/cartoon";
 import { NOINK } from "./ink";
 import { cardShade, blobMaterial, CARD_K } from "./cardshade";
 import type { LightName } from "./lights";
@@ -268,6 +269,28 @@ export function person(
   const s2: SideOpts = { ...so, light, seed };
   const key = view.side ? `S|${who.okey}|${fkey(s2)}` : `F|${who.okey}|${fkey(f2)}`;
   return { key, x, y, z, scale, mirror, roll, draw: (p) => (view.side ? bodySide(p, who.o, s2) : bodyFront(p, who.o, f2)), size: [w, h, k] };
+}
+
+export type CartoonWho = { i: number; o: CartoonOutfit; okey: string };
+
+/** Places a v3.0 Modern 2D Vector Cartoon character (`cartoon.ts`) into the 3D Stage with automatic LOD tier & cache key. */
+export function cartoonPerson(
+  cam: CamInfo,
+  who: CartoonWho,
+  x: number,
+  y: number,
+  z: number,
+  opts: CartoonOpts,
+  scale = 1,
+  roll = 0,
+  mirror = false
+): Place {
+  const d = cam.pos.distanceTo(tmpV.set(x, y + 1.2, z)) / scale;
+  const [w, h, k] = tier(d);
+  const seed = ((who.i * 5 + 3) % 7) + 1;
+  const o2: CartoonOpts = { ...opts, seed };
+  const key = `C|${who.okey}|${fkey(o2)}`;
+  return { key, x, y, z, scale, mirror, roll, draw: (p) => drawCartoonBody(p, who.o, o2), size: [w, h, k] };
 }
 
 /** Slope-aware soft radial contact shadow (works cleanly on both flat floors AND sloped heightmap terrain!). */

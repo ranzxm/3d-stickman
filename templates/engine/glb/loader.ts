@@ -2,6 +2,7 @@
 // Supports SkeletonUtils.clone() for rigged characters, height normalization, and full GPU disposal.
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 
 export interface GLBAsset {
@@ -18,6 +19,7 @@ export interface GLBAsset {
 export type GLBKit = Record<string, GLBAsset>;
 
 const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<GLBAsset>>();
 
 function extractBones(root: THREE.Object3D): string[] {

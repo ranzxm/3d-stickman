@@ -1,14 +1,16 @@
 ---
 name: 3d-stickman
 description: >-
-  3D STICKMAN v3.0: pembuat video cerita kartun stickman di dunia 3D berwarna dengan Three.js + Remotion dari
-  voice-over + naskah. Mendukung Dual Style: Hybrid 3D Stylized PBR + Rig/Aset .glb (tanpa Blender, inverted-hull
-  outline karakter, air Fresnel, dedaunan leaf-cluster, lampu lokal & HDR Bloom) maupun gaya klasik 2D-di-3D ala
-  Kapal Vasa 1628 (tinta ungu tua & garis tinta dunia). Format 9:16 (default, Shorts/Reels/TikTok) atau 16:9
-  (YouTube), durasi sampai 10 menit, MP4 2K (1440x2560 / 2560x1440) dengan musik orisinal + SFX hasil sintesis.
-  Gunakan skill ini setiap kali user ingin video cerita sejarah/sains/komedi/tokoh dengan karakter stickman atau
-  kartun di dunia 3D, menyebut "3d stickman", "video kayak Vasa", "kartun 3D stickman", "stickman 3D", atau
-  melampirkan VO untuk dijadikan film kartun 3D. Seluruh komunikasi dengan user memakai Bahasa Indonesia.
+  3D STICKMAN v3.0: pembuat video cerita kartun 2D modern & stickman di dunia 3D berwarna dengan Three.js + Remotion
+  dari voice-over + naskah. Mendukung Dual Style: Dunia 3D Stylized PBR (tanpa Blender, air Fresnel, dedaunan
+  leaf-cluster + bayangan bercak daun, lampu lokal & HDR Bloom) + Karakter Kartun 2D Vektor Modern (cartoon.ts dengan
+  2-Pass Union Silhouette, tangan 5 jari, celana/pakaian menyatu mulus, sneakers, 10 gaya rambut/topi, 10 pose dinamis,
+  lip-sync viseme) maupun gaya stickman 2D klasik ala Kapal Vasa 1628 (toon2d + InkPass), serta dukungan penuh aset
+  3D .glb (MeshoptDecoder, smooth shading, RiggedCharacter). Format 9:16 (default) atau 16:9 (YouTube), durasi sampai
+  10 menit, MP4 2K (1440x2560 / 2560x1440) dengan musik orisinal + SFX hasil sintesis. Gunakan skill ini setiap kali
+  user ingin video cerita sejarah/sains/komedi/tokoh dengan karakter stickman atau kartun di dunia 3D, menyebut "3d
+  stickman", "video kayak Vasa", "kartun 3D stickman", "stickman 3D", atau melampirkan VO untuk dijadikan film kartun
+  3D. Seluruh komunikasi dengan user memakai Bahasa Indonesia.
 ---
 
 # 3D Stickman v3.0 — Film Cerita Kartun Stickman 3D (Hybrid Three.js + `.glb` + Remotion)
@@ -16,14 +18,18 @@ description: >-
 Mesin v3.0 memisahkan **`templates/engine/`** (inti murni yang tidak perlu diedit per film), **`templates/starter/`**
 (template bersih bebas hardcode Vasa), dan **`templates/examples/vasa/`** (contoh lengkap *Kapal Vasa 1628*, 90 dtk, 2K).
 Mendukung **Dual Visual Style** di `src/videos/active/format.ts`:
-- **`STYLE = "stylized3d"` (Default v3.0 — Hybrid Three.js + `.glb`, tanpa Blender):** Stylized PBR ala Blender EEVEE
-  dengan PMREM sky IBL lembut, `PointLight`/`SpotLight` fisik + HDR Bloom, rig karakter `.glb` ber-tulang dengan
-  *skinned inverted-hull black outline*, aset dunia `.glb` CC0/drop-in, shader air *Anisotropic Fresnel*, terrain
-  `terrainY(x, z)`, dedaunan *leaf-cluster* + bayangan bercak daun, cuaca 3D deterministik, dan cutaway interior.
-- **`STYLE = "toon2d"` (Klasik Vasa):** Kartu tokoh 2D `engine/toon/` (24 ekspresi, lip-sync viseme fonem, 39 rambut/topi,
-  20 gaya pakaian, 14 aksesoris wajah, 30 prop, 13 gestur, `bodyBack`, `bodyAction`, `animals.ts`, `diverseFolk()`,
-  36 `fx*`), dunia bergaris tinta `InkPass`, `TWO_TONE` + **8 lampu lokal toon**, dan 5 preset cahaya (`day`, `golden`,
-  `overcast`, `night`, `space`).
+- **`STYLE = "stylized3d"` (Default v3.0 — Tanpa Blender):** Dunia 3D Stylized PBR ala Blender EEVEE dengan PMREM
+  sky IBL lembut, `PointLight`/`SpotLight` fisik + HDR Bloom, air *Anisotropic Fresnel*, terrain `terrainY(x, z)`,
+  dedaunan *leaf-cluster* + bayangan bercak daun, cuaca 3D deterministik, dan cutaway interior. Dipasangkan default
+  dengan **Karakter Kartun 2D Vektor Modern (`engine/toon/cartoon.ts` / `cartoonPerson()`)** berbayangan siluet nyata
+  (2-Pass Union Silhouette tanpa garis potongan bahu/pinggang, telinga+leher, tangan 5 jari, sneakers, 10 gaya rambut/topi,
+  10 pose dinamis, lip-sync viseme), plus dukungan **aset/prop/rig `.glb`** (`engine/glb/` dengan `MeshoptDecoder`,
+  `smoothMeshNormals`, & `poseHumanoid()`).
+- **`STYLE = "toon2d"` (Klasik Vasa / Stickman Kepala Kacang):** Kartu tokoh 2D `engine/toon/core.ts` (`person()`,
+  24 ekspresi, lip-sync viseme fonem, 40 rambut/topi termasuk hijab berlapis+ciput+bros, 23 gaya pakaian, lengan baju
+  pendek/panjang, tangan mitten/berjari, sandal/sneakers, 32 prop, 15 gestur, `bodyBack`, `bodyAction`, `animals.ts`,
+  `diverseFolk()`, 36 `fx*`), dunia bergaris tinta `InkPass`, `TWO_TONE` + **8 lampu lokal toon**, dan 5 preset cahaya
+  (`day`, `golden`, `overcast`, `night`, `space`).
 
 Dirancang sinkron 1:1 dengan plugin praproduksi **`3d-stickman-naskah`** (`SCRIPT.md` + `VO_SHEET.md` + `voice/voice.wav`
 + `voice/dialogue_timeline.json`), mendukung **Mode Dokumenter (1 Narator)** maupun **Mode Cerita & Dialog (Multi-Tokoh)**.
@@ -95,11 +101,19 @@ Kombinasikan modul siap pakai di `src/engine/sets/` dan `src/engine/glb/`:
 - **Aset `.glb`:** `loadGLBKit()`, `cloneGLB()`, `normalizeGLBScale()`, `stylizeGLB()`, `recolorMaterials()`.
 
 ### 6. Karakter, Lip-Sync Viseme & Efek (`src/videos/active/cast.ts`)
-- **Mode Rig 3D `.glb` (`RiggedCharacter`):** `poseClip(clip, t)` deterministik, `attachToBone("Head", hat)`,
-  `mountFaceDecal()` + `drawFaceOverlay()` dengan `visemeAt()`/`talkTiltAt()` dari `src/engine/toon/viseme.ts`,
-  plus *skinned inverted-hull outline* otomatis dari `stylizeGLB({ outline: true })`.
-- **Mode 2D (`src/engine/toon/`):** `person()`, `softShadowBlob()`, `diverseFolk()`, `bodyBack()`, `bodyAction()`
-  (`run`/`jump`/`kneel`/`lie`), `drawAnimal()` (`cat`/`dog`/`horse`/`bird`/`fish`/`cow`/`robot`), dan 36 `fx*`.
+- **Mode Default — Kartun 2D Vektor Modern (`cartoonPerson()` / `src/engine/toon/cartoon.ts`):** Anatomi kartun 2D utuh
+  dengan **2-Pass Union Silhouette** (bahu/lengan & pinggul/celana menyatu mulus tanpa garis potongan), telinga & leher,
+  tangan 5 jari (`open`/`fist`/`relaxed`/`chin`), sneakers, 10 gaya rambut/topi (`space_buns`, `cap_backwards`,
+  `spiky_side`, `wavy_curly`, `wavy_part`, `cap_front`, `hijab`, `ponytail`, `bob`, `neat`), 7 atasan, 4 bawahan,
+  10 pose deterministik (`idle`, `walk`, `walk_wave`, `sprint`, `jump_joy`, `shock_talk`, `think`, `cross_grumpy`,
+  `talk`, `wave`), plus `visemeAt()`/`talkTiltAt()` untuk lip-sync.
+- **Mode Stickman 2D Klasik (`person()` / `src/engine/toon/core.ts`):** Gaya Kapal Vasa & stickman kepala kacang — kini
+  dengan upgrade v3.0 (`hands: "mitten"|"fingers"`, `sleeves: "short"|"long"`, `footwear: "sandal"|"sneaker"|"shoe"|"boot"`,
+  `hijab` berlapis + ciput + bros, `pleats`, `open_jacket`, `plaid_shirt`, `mode: "walk"|"run"`, `carry`/`cook`,
+  `bodyBack()`, `bodyAction()`, `drawAnimal()`, dan 36 `fx*`).
+- **Mode Opsional — Aset & Rig 3D `.glb` (`RiggedCharacter`):** `poseClip(clip, t)` / `poseHumanoid(preset, t)`,
+  `addClipsFrom()`, `attachToBone("Head", hat)`, `smoothMeshNormals`, `hideMaterials`, `mountFaceDecal()`, dan
+  *skinned inverted-hull outline*.
 
 ### 7. Cek Tampilan (Still Otomatis Per Shot)
 ```powershell
