@@ -1,156 +1,139 @@
 ---
 name: 3d-stickman
 description: >-
-  3D STICKMAN: pembuat video cerita kartun "tokoh stickman 2D berkepala kacang di dunia 3D berwarna" (kartu tokoh
-  bergaris tinta ungu tua, dunia 3D bergaris tinta hitam, langit cerah, blur latar, kamera meluncur halus, guncangan
-  saat benturan) dengan three.js di dalam Remotion, dari voice-over + naskah. Format 9:16 (default, Shorts/Reels/TikTok)
-  atau 16:9 (YouTube), durasi sampai 10 menit, MP4 2K (1440x2560 / 2560x1440) dengan musik orisinal + SFX hasil
-  sintesis. Bukti jadi: video Kapal Vasa 1628 (90 detik, VO Indonesia). Gunakan skill ini setiap kali user ingin video
-  cerita sejarah/sains/tokoh dengan karakter stickman atau kartun di dunia 3D, menyebut "3d stickman", "video kayak
-  Vasa", "gaya kapal Vasa", "kartun 3D stickman", "stickman 3D", atau melampirkan VO untuk dijadikan film kartun 3D,
-  meskipun tidak menyebut nama skill ini. Seluruh komunikasi dengan user memakai Bahasa Indonesia.
+  3D STICKMAN v3.0: pembuat video cerita kartun stickman di dunia 3D berwarna dengan Three.js + Remotion dari
+  voice-over + naskah. Mendukung Dual Style: Hybrid 3D Stylized PBR + Rig/Aset .glb (tanpa Blender, inverted-hull
+  outline karakter, air Fresnel, dedaunan leaf-cluster, lampu lokal & HDR Bloom) maupun gaya klasik 2D-di-3D ala
+  Kapal Vasa 1628 (tinta ungu tua & garis tinta dunia). Format 9:16 (default, Shorts/Reels/TikTok) atau 16:9
+  (YouTube), durasi sampai 10 menit, MP4 2K (1440x2560 / 2560x1440) dengan musik orisinal + SFX hasil sintesis.
+  Gunakan skill ini setiap kali user ingin video cerita sejarah/sains/komedi/tokoh dengan karakter stickman atau
+  kartun di dunia 3D, menyebut "3d stickman", "video kayak Vasa", "kartun 3D stickman", "stickman 3D", atau
+  melampirkan VO untuk dijadikan film kartun 3D. Seluruh komunikasi dengan user memakai Bahasa Indonesia.
 ---
 
-# 3D Stickman v2.1 — film cerita kartun stickman di dunia 3D (three.js + Remotion)
+# 3D Stickman v3.0 — Film Cerita Kartun Stickman 3D (Hybrid Three.js + `.glb` + Remotion)
 
-Contoh terbukti: **Kapal Vasa (1628)**, 90 detik, VO bahasa Indonesia, 21 shot, 16:9 2K, QA 0 masalah.
-Template mesin = film Vasa lengkap di `templates/film/` + **Mesin Karakter, Lip-Sync, FX & Cahaya v2.1**
-(**Lip-Sync `talk` + `dialogue_timeline.json`**, **24 ekspresi wajah**, **39 gaya rambut/topi**, **20 gaya pakaian + jubah**,
-**14 aksesoris wajah**, **30 properti tangan**, **13 gestur lengan**, generator kerumunan **`diverseFolk()`**, **36 efek
-komik/spektakel `fx*` bawaan**, serta **4 preset cahaya**: `day`, `golden`, `overcast`, `night`).
-Film baru = salin template, lalu ganti cerita, set, dan tokohnya.
+Mesin v3.0 memisahkan **`templates/engine/`** (inti murni yang tidak perlu diedit per film), **`templates/starter/`**
+(template bersih bebas hardcode Vasa), dan **`templates/examples/vasa/`** (contoh lengkap *Kapal Vasa 1628*, 90 dtk, 2K).
+Mendukung **Dual Visual Style** di `src/videos/active/format.ts`:
+- **`STYLE = "stylized3d"` (Default v3.0 — Hybrid Three.js + `.glb`, tanpa Blender):** Stylized PBR ala Blender EEVEE
+  dengan PMREM sky IBL lembut, `PointLight`/`SpotLight` fisik + HDR Bloom, rig karakter `.glb` ber-tulang dengan
+  *skinned inverted-hull black outline*, aset dunia `.glb` CC0/drop-in, shader air *Anisotropic Fresnel*, terrain
+  `terrainY(x, z)`, dedaunan *leaf-cluster* + bayangan bercak daun, cuaca 3D deterministik, dan cutaway interior.
+- **`STYLE = "toon2d"` (Klasik Vasa):** Kartu tokoh 2D `engine/toon/` (24 ekspresi, lip-sync viseme fonem, 39 rambut/topi,
+  20 gaya pakaian, 14 aksesoris wajah, 30 prop, 13 gestur, `bodyBack`, `bodyAction`, `animals.ts`, `diverseFolk()`,
+  36 `fx*`), dunia bergaris tinta `InkPass`, `TWO_TONE` + **8 lampu lokal toon**, dan 5 preset cahaya (`day`, `golden`,
+  `overcast`, `night`, `space`).
 
-Dirancang sinkron 1:1 dengan plugin praproduksi **`3d-stickman-naskah` v2.1** (`SCRIPT.md` + `VO_SHEET.md` + `voice/voice.wav`
-+ `voice/dialogue_timeline.json`), mendukung **Mode Dokumenter (1 Narator)** maupun **Mode Cerita & Dialog (Narator + Multi-Tokoh)**.
+Dirancang sinkron 1:1 dengan plugin praproduksi **`3d-stickman-naskah`** (`SCRIPT.md` + `VO_SHEET.md` + `voice/voice.wav`
++ `voice/dialogue_timeline.json`), mendukung **Mode Dokumenter (1 Narator)** maupun **Mode Cerita & Dialog (Multi-Tokoh)**.
 
-## Aturan user (berlaku untuk setiap film)
-- **Komunikasi dengan user selalu Bahasa Indonesia.** Bahasa VO mengikuti VO/naskah yang diberikan user.
-- **Format:** 9:16 adalah default. Pakai 16:9 hanya kalau user memintanya ("landscape", "YouTube", "16:9").
-  Atur di `src/videos/<nama>/format.ts` (`FORMAT = "9:16" as Format` atau `"16:9"`).
-- **Durasi maksimal 10 menit** (18.000 frame pada 30 fps). Kalau VO lebih panjang, beri tahu user dan minta VO
-  dipotong (atau dibagi jadi beberapa episode). Durasi film = durasi VO + ekor ~0,05 s, bukan ditarik-tarik.
-- **Tanpa teks/caption/label di layar** kecuali user meminta. Gambar yang bercerita.
-- **Audio VO tidak diubah gainnya.** Mix standar: musik +3 dB (≈ 8 LU di bawah VO sebelum ducking
-  −3 dB saat bicara), SFX −6 dB (≈ 14 LU di bawah VO), limiter −1,2 dBTP.
+## Aturan User (Berlaku untuk Setiap Film)
+- **Komunikasi dengan user selalu Bahasa Indonesia.** Bahasa VO mengikuti VO/naskah dari user.
+- **Runtime JS/TS selalu `bun` / `bunx`** (bukan `npm`/`npx`/`node`) dan perintah lintas-OS.
+- **Format:** `9:16` adalah default. Pakai `16:9` hanya bila user memintanya ("landscape", "YouTube", "16:9").
+  Atur di `src/videos/active/format.ts`.
+- **Durasi maksimal 10 menit** (18.000 frame pada 30 fps). Jika VO lebih panjang, usulkan pemecahan episode.
+  Durasi film = durasi VO + ekor ~0,05 s.
+- **Tanpa teks/caption/label di layar** kecuali user meminta.
+- **Audio VO tidak diubah gainnya.** Mix standar di `audio/mixer.py`: musik **−8 LU di bawah VO** (sebelum ducking
+  **−3 dB** saat bicara), SFX **−14 LU di bawah VO**, true-peak limiter **−1,2 dBTP** (4× oversampled vectorized).
 - **Dua Mode Naskah:**
-  1. **Dokumenter (1 Narator, fakta nyata):** Setiap klaim & lelucon wajib fakta nyata bersumber (jangan mengarang fakta lucu).
-  2. **Cerita & Dialog (Narator + Multi-Tokoh):** Untuk fiksi, komedi, petualangan, fabel, drama, atau dramatisasi berdialog.
-     Manfaatkan `voice/dialogue_timeline.json` + **`talkAt()` / `talkTiltAt()` / `FrontOpts.talk`** untuk lip-sync karakter,
-     ekspresi dinamis, dan *Two-Shot / Shot-Reverse-Shot* antar-pembicara!
-- **Ekspor final 2K:** 9:16 → 1440x2560, 16:9 → 2560x1440, skala tepat 4/3 (`1.3333333333333333`).
-- **Simpan setelah setiap langkah** (file proyek + catatan `NOTES.md` di folder proyek).
-- **"Langsung kerjakan"** setelah naskah disetujui: jangan bertanya lagi di tiap langkah, laporkan di akhir.
-- Cerita, tokoh, dan suara selalu milik user / orisinal. Jangan meniru film, karakter, atau channel tertentu.
+  1. **Dokumenter (1 Narator, fakta nyata):** Setiap klaim & lelucon wajib fakta nyata bersumber.
+  2. **Cerita & Dialog (Narator + Multi-Tokoh):** Gunakan `voice/dialogue_timeline.json` + `voice/words.json` dengan
+     **`visemeAt()` / `talkAt()` / `talkTiltAt()`** untuk lip-sync karakter (baik di rig `.glb` via `mountFaceDecal()`
+     maupun kartu 2D `toon/`) serta *Two-Shot / Shot-Reverse-Shot* (cut 0–3 frame sebelum pergantian pembicara).
+- **Ekspor final 2K:** 9:16 → 1440×2560, 16:9 → 2560×1440 (`scale = 4/3`).
+- **Simpan `NOTES.md`** di folder proyek setelah setiap langkah penting.
+- **"Langsung kerjakan"** setelah naskah disetujui: tidak perlu bertanya ulang di tiap langkah teknis.
 
-## Bahan yang dibutuhkan
-- **VO + naskah** (mode utama, idealnya dari plugin `3d-stickman-naskah` v2.1 yang sudah menghasilkan `SCRIPT.md`,
-  `VO_SHEET.md`, `voice/voice.wav`, dan `voice/dialogue_timeline.json` untuk mode dialog). Kalau user hanya memberi topik:
-  tulis naskah dulu (formula di `references/kamera-cerita.md`), minta persetujuan, lalu siapkan VO via `generate_vo_gemini`
-  atau rekaman manual.
-- Lingkungan: Bun / Node ≥ 22, Python 3 + numpy/scipy + faster-whisper, ffmpeg, GPU WebGL (render memakai ANGLE).
-  Remotion 4.0.539, three 0.186, postprocessing 6.39 (versi di `templates/project/package.json` sudah teruji).
+## Alur Kerja Produksi (Bun-First · Lintas-OS)
+Simpan proyek di folder kerja aktif user (atau folder khusus yang diminta user). Variabel `$S` = folder skill ini.
 
-## Alur kerja
-Simpan semua di satu folder proyek, misalnya `C:\Users\<user>\Music\<nama-film>\` (di dalam folder sesi supaya
-user bisa membuka file). Variabel `$S` = folder skill ini.
+### 1. Fakta, Naskah & Kontrak Produksi (`SCRIPT.md`)
+- Jika sudah ada `SCRIPT.md` (mis. dari `3d-stickman-naskah`), patuhi penuh bagian `## 2. Blueprint Produksi` dan
+  `## 5. Kontrak Produksi untuk 3d-stickman` (karakter anti-monoton, skala outdoor 3-lapis, kombo `fx*`, `KICKS`,
+  `FLASHES`, `XFADE`, variasi cahaya `day`/`golden`/`overcast`/`night`/`space`, dan lip-sync dialog bila multi-speaker).
+- Jika belum ada naskah, susun dulu mengikuti `references/kamera-cerita.md` dan minta persetujuan user.
 
-### 1. Fakta, naskah & Kontrak Produksi (`SCRIPT.md` v2.1)
-- Jika proyek sudah memiliki **`SCRIPT.md` v2.1** (mis. dari plugin `3d-stickman-naskah`), **WAJIB baca dan patuhi
-  bagian `## 2. Blueprint Produksi` serta `## 5. Kontrak Produksi untuk 3d-stickman`**:
-  1. Terapkan **karakter anti-monoton** memakai API built-in `toon.ts` v2.1 (`hat` 39 gaya, `style` 20 gaya + `cape`,
-     14 aksesoris wajah termasuk `glasses`/`beard`/`blush`/`eyepatch`/`face_mask`/`scar`/`earrings`, 30 `prop` tangan,
-     13 `arms` gestur, 24 ekspresi, variasi `build` & `scale`, plus `diverseFolk()` untuk kerumunan).
-     Jangan menyamakan rambut/jas antar-tokoh utama atau mengkloning satu outfit di kerumunan!
-  2. Jika proyek berjenis **`Cerita & Dialog`** (memiliki `voice/dialogue_timeline.json`), **WAJIB aktifkan lip-sync
-     `talk: talkAt(t, "NAMA", TIMELINE, WORDS)` + `headTilt: talkTiltAt(...)`** pada setiap tokoh yang berbicara,
-     dan rancang *Two-Shot / Shot-Reverse-Shot* di `story.ts` (cut jatuh 0–3 frame sebelum pergantian pembicara)!
-  3. Gunakan **efek `fx*` bawaan `toon.ts` v2.1** (`fxExplosion`, `fxShockwave`, `fxDebris`, `fxSpeedLines`, `fxPaperFly`,
-     `fxHatFly`, `fxMoneyRain`, `fxSweat`, `fxFeathers`, `fxConfetti`, `fxGlassShatter`, `fxFire`, `fxLightning`, `fxTrail`,
-     `fxRadarWave`, `fxExclaim`, `fxAnger`, `fxHearts`, `fxSmoke`, `fxWind`, dll.) sesuai kombo di storyboard.
-  4. Pertahankan **skala outdoor 3D, staging 3-lapis (`FOREGROUND` + hero kinetik `pose(state)` + background/kerumunan)**,
-     kepadatan shot (~3–4,5 dtk/shot), `KICKS`, dan variasi cahaya `day`/`golden`/`overcast`/`night`. Jangan menyederhanakan
-     adegan outdoor menjadi ruangan kotak polos!
-- Jika user belum punya `SCRIPT.md`, tulis dulu `SCRIPT.md` sesuai mode (8-Beat Dokumenter atau 5-Adegan Cerita & Dialog).
-
-### 2. Proyek
-```bash
-mkdir -p <proyek>/{src/videos/<nama>,voice,audio/out,scripts,public,out}
-cp -r $S/templates/project/* <proyek>/          # package.json, tsconfig, remotion.config.ts, src/index.ts, src/Root.tsx
-cp $S/templates/film/* <proyek>/src/videos/<nama>/
-cp $S/templates/audio/* <proyek>/audio/
-cp $S/scripts/* <proyek>/scripts/
-cd <proyek> && npm install
+### 2. Scaffold Proyek & Aset `.glb` (Tanpa Bash Manual!)
+```powershell
+bun "$S/scripts/init.mjs" <folder-proyek> --from-script SCRIPT.md
+# Opsi tambahan: --style stylized3d|toon2d  --format 9:16|16:9  --vasa
+cd <folder-proyek>
+bun install
+bun run typecheck
 ```
-Di `src/Root.tsx` ganti `./videos/film/Film` menjadi `./videos/<nama>/Film`. Atur `format.ts`.
-Uji dulu template Vasa apa adanya: `npx tsc --noEmit` lalu `node scripts/stills.mjs out/uji/v_ 380,1430 0.5`.
-Kalau still keluar polos (hanya warna langit), baca `references/jebakan.md` bagian composer.
+Jika memakai mode **`stylized3d`** (Hybrid `.glb`):
+```powershell
+bun run assets:sync                                   # Unduh starter .glb CC0 + buat manifest.json
+bun run assets:inspect public/assets/glb/<file>.glb   # Cek nama tulang, animasi clip, material & ukuran
+```
+User juga bisa menaruh file `.glb` custom dari mana saja (Kenney, Quaternius, KayKit, Poly Pizza, Mixamo, atau generator 3D AI) ke `public/assets/glb/`. Lihat `references/glb-assets.md`.
 
-### 3. Suara dan timing per kata
-Salin VO ke `voice/voice.wav`, lalu `python scripts/stt.py voice/voice.wav voice/words.json id "<nama sulit>"`.
-Cocokkan words.json dengan naskah dan perbaiki dengan tangan. **Semua gerakan, potongan kamera, ekspresi, dan SFX
-ditempel ke waktu kata**: reaksi visual jatuh 0–3 frame sebelum katanya (frame = detik × 30).
+### 3. Suara & Timing Per Kata
+Salin VO ke `voice/voice.wav`, lalu jalankan:
+```powershell
+python scripts/stt.py voice/voice.wav voice/words.json id "<nama sulit>" --timeline voice/dialogue_timeline.json
+```
+Periksa `voice/words.json` dengan naskah dan rapikan timing kata pemicu (reaksi visual jatuh 0–3 frame sebelum katanya).
 
-### 4. Rencana shot (`story.ts`)
-Baca `references/kamera-cerita.md`. Isi:
-- `TOTAL` (frame), `SHOTS` (id, a/b frame, light `day` / `golden` / `overcast` / `night`, crowd = siapa yang tampil),
-  `XFADE` (crossfade saat pindah tempat/waktu), `FLASH_AT` (kilat putih setelah hook).
-- `CAMS` per shot: key `{f, dur?, cut?, s: f => {pos, look, fov, roll}}`; `dolly`/`zoom`/`pushK` untuk push-in.
-- `KICKS` (guncangan benturan), `DOF` (blur lensa per beat), status benda bergerak (contoh: `shipAt`).
-- Untuk film panjang (> 2 menit) pecah per bab: `bab1.ts`, `bab2.ts`, ... yang masing-masing mengekspor potongan
-  `SHOTS`/`CAMS`/`DOF`, lalu `story.ts` menggabungkannya. Satu shot rata-rata 3–6 detik → ~100–150 shot untuk
-  10 menit; gunakan ulang set dan sudut kamera, jangan membangun dunia baru per shot.
+### 4. Rencana Shot (`src/videos/active/story.ts`)
+Gunakan `makeTimelineHelpers()` dari `src/engine/timeline.ts` untuk `SHOTS`, `CAMS`, `KICKS`, `XFADE`, `FLASHES[]`,
+`fadeBlacks`, `irisWipes`, dan `DOF`. Lalu ekspor otomatis metadata shot:
+```powershell
+bun run export:shots   # menghasilkan out/shots.json otomatis untuk stills.mjs, qa.py, dan audio/mixer.py!
+```
+Untuk film panjang (> 2 menit), pecah per bab (`bab1.ts`, `bab2.ts`, ...) lalu gabungkan ke `story.ts`.
 
-### 5. Dunia (`world.ts` + pembangun set)
-Baca `references/mesin.md`. Pertahankan bagian umum (langit, air, cahaya kamera-relatif, update cast/efek), ganti
-bagian khusus cerita: `harbour.ts` (contoh pembangun set/kota), `ship.ts` (contoh properti prosedural besar yang
-dianimasikan). Bangun benda dari geometri + tekstur Canvas2D yang dilukis (tanpa aset luar). Rumah, pohon, kota
-siap pakai ada di `build.ts` (`house`, `prop` pohon kartun, `Batch`, `boxGeo`, `quad`, `setSight`).
+### 5. Dunia 3D (`src/videos/active/world.ts`)
+Kombinasikan modul siap pakai di `src/engine/sets/` dan `src/engine/glb/`:
+- **Terrain & Penempatan:** `buildTerrainMesh()`, `hillsHeight`/`terraceHeight`/`coastHeight`/`roadCorridorHeight`/`craterHeight`,
+  `snapToTerrain()` & `addFoundationPlinth()` agar `.glb` dan karakter menapak akurat di lereng.
+- **Air, Foliage, Cuaca & Interior:** `createStylizedWater()`, `FoliageBuilder` (*leaf-cluster* + bayangan bercak daun),
+  `buildBananaPlant()`, `buildGrassTufts()`, `WeatherSystem` (`rain`/`snow`/`leaves`/`fireflies`), dan `CutawayRoom`.
+- **Aset `.glb`:** `loadGLBKit()`, `cloneGLB()`, `normalizeGLBScale()`, `stylizeGLB()`, `recolorMaterials()`.
 
-### 6. Tokoh, Lip-Sync & Efek 2D (`cast.ts` + `toon.ts` v2.1)
-Kartu billboard 2D yang dilukis per frame: kepala kacang, badan bean, tungkai garis, tangan titik tinta,
-**Lip-Sync `talk` (0..1)** yang menyatu dengan **24 ekspresi wajah** (`neutral`, `stern`, `grin`, `laugh`, `whistle`,
-`nervous`, `shock`, `relief`, `relief_open`, `dazed`, `pained`, `smile`, `smile_closed`, `lick`, + v2.1: `angry`,
-`furious`, `sad`, `cry`, `confused`, `smug`, `excited`, `love`, `sleepy`, `wink`), **13 gestur tangan** (`up`, `cheer`,
-`point`, `shrug`, `fist`, `hold`, + v2.1: `cross`, `hips`, `facepalm`, `think`, `pray`, `wave_both`, `talk`),
-**39 gaya rambut & topi built-in** (v2.0 + v2.1: `hair_afro`, `hair_pigtails`, `hair_sidepart`, `hair_long`, `blangkon`,
-`caping`, `cowboy`, `pirate_hat`, `wizard_hat`, `party_hat`), **20 gaya pakaian** (v2.0 + v2.1: `tshirt_star`, `kimono`,
-`armor`, `tracksuit`, `doctor_scrubs`, `police_uniform`, `chef_double`), **14 aksesoris wajah** (v2.0 + v2.1: `blush`,
-`freckles`, `scar`, `eyepatch`, `face_mask`, `earrings`), **30 properti tangan** (v2.0 + v2.1: `phone`, `mic`, `umbrella`,
-`sword_prop`, `pan`, `book`, `gift`, `balloon`, `kite_spool`, `bowl`), generator kerumunan anti-kloning **`diverseFolk(v, era)`**,
-helper dialog **`speakerAt()` / `talkAt()` / `talkTiltAt()`** di `cast.ts`, serta **36 efek komik/spektakel `fx*` built-in**
-(termasuk `fxAnger` & `fxHearts`). Ekspresi diganti per kata dengan `cue(t, [[detik, ekspresi], ...])`. Detail lengkap API di `references/mesin.md`.
+### 6. Karakter, Lip-Sync Viseme & Efek (`src/videos/active/cast.ts`)
+- **Mode Rig 3D `.glb` (`RiggedCharacter`):** `poseClip(clip, t)` deterministik, `attachToBone("Head", hat)`,
+  `mountFaceDecal()` + `drawFaceOverlay()` dengan `visemeAt()`/`talkTiltAt()` dari `src/engine/toon/viseme.ts`,
+  plus *skinned inverted-hull outline* otomatis dari `stylizeGLB({ outline: true })`.
+- **Mode 2D (`src/engine/toon/`):** `person()`, `softShadowBlob()`, `diverseFolk()`, `bodyBack()`, `bodyAction()`
+  (`run`/`jump`/`kneel`/`lie`), `drawAnimal()` (`cat`/`dog`/`horse`/`bird`/`fish`/`cow`/`robot`), dan 36 `fx*`.
 
-### 7. Cek tampilan (still) — ulangi sampai rapi
-`node scripts/stills.mjs out/r1/v_ <frame,...> 0.5` → buka `out/r1/v_sheet.jpg`. Ambil 1 frame per shot (lebih
-untuk shot penting). Periksa daftar di `references/tampilan.md` (warna, tinta, tokoh terbaca, tidak ada benda di
-depan lensa, horizon, framing format). Perbaiki, render ulang still yang bermasalah saja. Biasanya 3–4 ronde.
+### 7. Cek Tampilan (Still Otomatis Per Shot)
+```powershell
+bun scripts/stills.mjs out/r1/v_ --shots 0.5
+```
+Buka `out/r1/v_sheet.jpg` dan audit memakai `references/tampilan.md`. Ulangi revisi sampai rapi.
 
-### 8. Audio
-Salin dan sesuaikan `audio/film_audio.py` (contoh Vasa): konstanta waktu dari story.ts, musik per bagian cerita,
-event SFX, mix. Jalankan dari folder `audio/` (`python film_audio.py`, beberapa menit). Detail di `references/audio.md`.
-**Kunci dulu semua waktu gambar** sebelum audio; perubahan waktu sesudahnya = jalankan audio lagi.
+### 8. Audio Multi-Niche (`audio/film_audio.py`)
+Sesuaikan `audio/film_audio.py` memakai `FilmAudioMixer` + `arrange_genre()` (`komedi_dialog`, `dokumenter_sejarah`,
+`sains_tech`, `nusantara`, `tegang_misteri`) + instrumen/SFX baru di `instruments.py` & `sfx_gen.py`.
+```powershell
+python audio/film_audio.py
+```
 
-### 9. Preview penuh + QA
-`node scripts/render.mjs out/preview.mp4 0.5` (cepat), lalu `python -I scripts/qa.py out/preview.mp4 out/qa_preview`.
-Tulis dulu `out/shots.json` dari story.ts (`{"cuts": [frame key ber-cut], "xfade": {"frame": lebar},
-"flash": [FLASH_AT], "shots": [frame awal tiap shot]}`) dan berikan sebagai argumen ketiga, supaya cut yang
-direncanakan tidak dilaporkan sebagai "pop".
-QA melaporkan frame hitam/putih/beku/pop + loudness dan membuat lembar kontak per shot. Lihat semua lembar
-kontak: masalah gerak (kamera masuk ke dalam benda, benda menutupi lensa) hanya terlihat di sini.
+### 9. Preview Penuh + QA Ketat
+```powershell
+bun run render:preview
+python -I scripts/qa.py out/preview.mp4 out/qa_preview out/shots.json --strict
+```
+QA v3.0 mengecek frame hitam/putih, **frame solid polos (`std < 0.015`)**, **pop besar tak terencana** di luar `shots.json`,
+frame beku ≥ 12, serta batas **True Peak ≤ −1,0 dBTP**. Periksa seluruh lembar kontak di `out/qa_preview/`.
 
-### 10. Final 2K
-`node scripts/render.mjs out/<Nama>_2K.mp4 4/3` (render per potongan 1 menit, bisa dilanjutkan, otomatis mux
-dengan `audio/out/mix.wav`). QA lagi pada file final. Perkiraan waktu dengan GTX 1050 Ti: 1080p ≈ 0,3 s/frame,
-2K ≈ 0,5 s/frame → 90 s ≈ 20 menit, 10 menit ≈ 2,5 jam (jalankan di background).
+### 10. Render Final 2K & Serahkan
+```powershell
+bun run render:2k
+python -I scripts/qa.py out/final_2k.mp4 out/qa_final out/shots.json --strict
+```
+`render.mjs` otomatis me-reuse browser, menandai chunk dengan hash kode (anti chunk basi), membersihkan bundle temp
+di blok `finally`, dan melakukan mux `audio/out/mix.wav`. Serahkan link file final, ringkasan shot, dan hasil QA.
 
-### 11. Serahkan
-Beri link file final, ringkas isi per shot, hasil QA, dan apa yang belum dikerjakan. Perbarui `NOTES.md` dan
-memori. Tawarkan membersihkan folder temp bundle (`D:/remotion-tmp/remotion-webpack-bundle-*`) setelah user
-selesai merevisi (tanya dulu sebelum menghapus).
-
-## Referensi
-- `references/mesin.md` — peta file mesin, API tokoh/efek/dunia, apa yang diganti untuk film baru.
-- `references/kamera-cerita.md` — formula naskah, tata bahasa kamera, cara menulis shot, film panjang.
-- `references/tampilan.md` — nilai tampilan (warna, tinta, lensa, tokoh) + daftar cek still.
-- `references/audio.md` — musik, SFX, mix, loudness.
-- `references/jebakan.md` — masalah yang sudah pernah terjadi dan solusinya (baca sebelum debug).
+## Referensi Teknis
+- `references/glb-assets.md` — panduan lengkap Hybrid `.glb`, CLI `assets.mjs`, rig karakter, *bone sockets*, & `stylizeGLB`.
+- `references/mesin.md` — peta `templates/engine/`, API `sets/`, `toon/`, `stage.ts`, `timeline.ts`, & `FilmRoot`.
+- `references/kamera-cerita.md` — formula 8-beat / 5-adegan dialog, tata bahasa kamera, film panjang multi-bab.
+- `references/tampilan.md` — preset cahaya (5 preset), gaya `stylized3d` vs `toon2d`, & daftar cek still QA.
+- `references/audio.md` — `mixer.py`, preset genre, katalog instrumen & SFX multi-niche, loudness mix.
+- `references/jebakan.md` — daftar bug umum & solusinya.

@@ -1,8 +1,17 @@
-// Satu komposisi per film. Ganti "film" dengan nama folder film di src/videos/<nama>/.
 import React from "react";
 import { Composition } from "remotion";
-import { FilmShort, FILM_FRAMES, FILM_W, FILM_H } from "./videos/film/Film";
+import { FilmShort, FILM_FRAMES, FILM_W, FILM_H, FILM_FPS } from "./videos/active/Film";
 
 export const RemotionRoot: React.FC = () => (
-  <Composition id="Film" component={FilmShort} durationInFrames={FILM_FRAMES} fps={30} width={FILM_W} height={FILM_H} />
+  <Composition
+    id="Film"
+    component={FilmShort}
+    durationInFrames={FILM_FRAMES}
+    fps={FILM_FPS}
+    width={FILM_W}
+    height={FILM_H}
+    defaultProps={{
+      post: { comp: true, ink: true, lens: true, pre: true, bloom: true, grade: true, grain: false },
+    }}
+  />
 );

@@ -568,3 +568,256 @@ def stroll_step(r, scuff=0.5):
     tap = bp(nz, 700, 4000, 1) * np.exp(-t / 0.005) * 0.4
     sc = bp(nz, 400, 3000, 1) * np.clip(t / 0.02, 0, 1) * np.exp(-t / 0.07) * 0.25 * scuff
     return (heel * 0.7 + plank + tap + sc)
+
+
+
+# ==============================================================================
+# v3.0 General & Multi-Niche SFX (1:1 Mapped to fx* Catalog + Extracted Classics)
+# ==============================================================================
+def cannon(r=None, dist=1.0):
+    """Deep cannon / heavy blast boom (extracted from Vasa)."""
+    r = r if r is not None else rng(201)
+    n = ns(2.2)
+    t = np.arange(n) / SR
+    thump = np.sin(TAU * (85 * np.exp(-t / 0.09) + 32) * t) * np.exp(-t / 0.22)
+    blast = lp(colored(n, r, 1.0), 1400 / max(0.5, dist), 2) * np.exp(-t / 0.38)
+    tail = lp(colored(n, r, 1.5), 420, 2) * np.exp(-t / 0.85) * 0.5
+    return (thump * 0.9 + blast * 0.85 + tail) / max(0.6, dist)
+
+
+def thock(r=None, pitch=1.0):
+    """Crisp wooden knock / gavel / block tap."""
+    r = r if r is not None else rng(202)
+    t = tt(0.14)
+    body = np.sin(TAU * 280 * pitch * t) * np.exp(-t / 0.016) + 0.45 * np.sin(TAU * 720 * pitch * t) * np.exp(-t / 0.008)
+    click = bp(colored(len(t), r, 0.0), 900, 3200, 2) * np.exp(-t / 0.004) * 0.35
+    return (body + click) * 0.7
+
+
+def plop(pitch=1.0):
+    """Classic comic water drop / dry punchline plop."""
+    t = tt(0.16)
+    f = (220 + 520 * (t / 0.16) ** 1.4) * pitch
+    return np.sin(TAU * np.cumsum(f) / SR) * np.exp(-t / 0.032) * 0.7
+
+
+def explosion(r=None, size=1.0):
+    """Generic fiery explosion for fxExplosion + fxShockwave + fxDebris."""
+    r = r if r is not None else rng(203)
+    dur = 1.6 * max(0.6, size)
+    n = ns(dur)
+    t = np.arange(n) / SR
+    sub = np.sin(TAU * (92 * np.exp(-t / 0.08) + 28) * t) * np.exp(-t / (0.28 * size))
+    roar = lp(colored(n, r, 1.2), 1800, 2) * np.exp(-t / (0.42 * size))
+    crackle = bp(colored(n, r, 0.0), 1600, 6200, 2) * np.exp(-t / (0.24 * size)) * 0.32
+    return (sub * 0.95 + roar * 0.85 + crackle) * 0.75
+
+
+def glass_shatter(r=None):
+    """Sparkling glass shatter for fxGlassShatter."""
+    r = r if r is not None else rng(204)
+    n = ns(0.85)
+    out = np.zeros(n)
+    for _ in range(28):
+        i = int(r.uniform(0, 0.32) * SR)
+        m = min(ns(0.18), n - i)
+        if m <= 10:
+            continue
+        t = np.arange(m) / SR
+        f = r.uniform(2400, 7800)
+        shard = (np.sin(TAU * f * t) + 0.5 * np.sin(TAU * f * 1.47 * t)) * np.exp(-t / r.uniform(0.015, 0.06))
+        out[i : i + m] += shard * r.uniform(0.06, 0.16)
+    burst = hp(colored(ns(0.12), r, 0.0), 2800, 2) * np.exp(-tt(0.12) / 0.025) * 0.4
+    out[: len(burst)] += burst
+    return out * 0.85
+
+
+def fire_crackle(dur=2.5, r=None):
+    """Crackling cartoon fire bed for fxFire."""
+    r = r if r is not None else rng(205)
+    n = ns(dur)
+    bed = bp(colored(n, r, 1.5), 90, 650, 2) * 0.25
+    for _ in range(int(dur * 24)):
+        i = int(r.uniform(0, dur - 0.04) * SR)
+        m = ns(0.025)
+        pop_s = hp(colored(m, r, 0.0), 2200, 2) * np.exp(-np.arange(m) / (0.004 * SR)) * r.uniform(0.15, 0.45)
+        bed[i : i + m] += pop_s
+    return bed
+
+
+def thunder(r=None):
+    """Dramatic lightning crack + rolling thunder for fxLightning."""
+    r = r if r is not None else rng(206)
+    n = ns(2.8)
+    t = np.arange(n) / SR
+    crack = bp(colored(n, r, 0.0), 600, 4800, 2) * np.exp(-t / 0.05) * 0.9
+    rumble = lp(colored(n, r, 1.8), 260, 2) * (1.0 - np.exp(-t / 0.08)) * np.exp(-t / 0.95) * 0.95
+    return (crack + rumble) * 0.72
+
+
+def zap(r=None):
+    """Electric spark / laser zap for fxLightning / sci-fi."""
+    r = r if r is not None else rng(207)
+    t = tt(0.26)
+    f = 2200 * np.exp(-t / 0.05) + 180
+    buzz = np.sign(np.sin(TAU * np.cumsum(f) / SR)) * np.exp(-t / 0.065)
+    spark = hp(colored(len(t), r, 0.0), 2400, 2) * np.exp(-t / 0.03) * 0.35
+    return bp(buzz * 0.45 + spark, 240, 6200, 2)
+
+
+def radar_ping(freq=1320.0):
+    """Sonar / radar ping for fxRadarWave."""
+    t = tt(0.9)
+    return (np.sin(TAU * freq * t) + 0.15 * np.sin(TAU * freq * 2.0 * t)) * np.minimum(1.0, t / 0.005) * np.exp(-t / 0.28) * 0.5
+
+
+def paper_rustle(r=None, dur=0.55):
+    """Fluttering papers / documents for fxPaperFly."""
+    r = r if r is not None else rng(208)
+    n = ns(dur)
+    t = np.arange(n) / SR
+    mod = 0.5 + 0.5 * np.sin(TAU * 13.0 * t)
+    return bp(colored(n, r, 0.0), 1400, 5800, 2) * mod * np.sin(np.pi * t / dur) * 0.45
+
+
+def cash_register(r=None):
+    """Classic ka-ching bell for fxMoneyRain."""
+    r = r if r is not None else rng(209)
+    n = ns(0.9)
+    t = np.arange(n) / SR
+    clack = bp(colored(ns(0.08), r, 0.0), 900, 4000, 2) * np.exp(-tt(0.08) / 0.015) * 0.5
+    bell = (np.sin(TAU * 2637 * t) + 0.45 * np.sin(TAU * 5274 * t)) * np.exp(-np.maximum(0.0, t - 0.09) / 0.24) * (t >= 0.09)
+    out = bell * 0.55
+    out[: len(clack)] += clack
+    return out
+
+
+def confetti_pop(r=None):
+    """Party popper bang + flutter for fxConfetti."""
+    r = r if r is not None else rng(210)
+    n = ns(0.65)
+    t = np.arange(n) / SR
+    bang = lp(colored(n, r, 0.5), 1800, 2) * np.exp(-t / 0.025) * 0.85
+    flutter = bp(colored(n, r, 0.0), 2200, 6800, 2) * np.exp(-np.maximum(0.0, t - 0.05) / 0.18) * (t >= 0.05) * 0.32
+    return bang + flutter
+
+
+def pop(pitch=1.0):
+    """Cute cartoon UI / idea / exclamation pop for fxExclaim / fxHearts."""
+    t = tt(0.11)
+    f = (320 + 680 * (t / 0.11)) * pitch
+    return np.sin(TAU * np.cumsum(f) / SR) * np.exp(-t / 0.022) * 0.65
+
+
+def boing(pitch=1.0):
+    """Bouncy cartoon spring boing for comedy jumps / slapstick."""
+    t = tt(0.55)
+    f = (160 + 95 * np.sin(TAU * 14.0 * t) * np.exp(-t / 0.25)) * pitch
+    return np.sin(TAU * np.cumsum(f) / SR) * np.exp(-t / 0.22) * 0.62
+
+
+def bonk(r=None):
+    """Hollow cartoon head-bonk / slapstick hit."""
+    r = r if r is not None else rng(211)
+    t = tt(0.22)
+    f = 460 * np.exp(-t / 0.04) + 190
+    tone = np.sin(TAU * np.cumsum(f) / SR) * np.exp(-t / 0.055)
+    tap = bp(colored(len(t), r, 0.0), 800, 2600, 2) * np.exp(-t / 0.008) * 0.35
+    return (tone + tap) * 0.72
+
+
+def ding(freq=1760.0):
+    """Bright idea / correct answer ding."""
+    t = tt(0.85)
+    return (np.sin(TAU * freq * t) + 0.3 * np.sin(TAU * freq * 2.0 * t) * np.exp(-t / 0.15)) * np.exp(-t / 0.28) * 0.5
+
+
+def buzzer():
+    """Comic wrong-answer / fail buzzer."""
+    t = tt(0.42)
+    sig = 0.6 * np.sign(np.sin(TAU * 145 * t)) + 0.4 * np.sign(np.sin(TAU * 151 * t))
+    env = np.minimum(1.0, t / 0.01) * np.minimum(1.0, np.maximum(0.0, (0.42 - t) / 0.03))
+    return lp(sig * env * 0.42, 1600, 2)
+
+
+def record_scratch(r=None):
+    """Comic record scratch halt right before Beat 5 deadpan HENING!"""
+    r = r if r is not None else rng(212)
+    t = tt(0.28)
+    f = 1900 - 1550 * (t / 0.28) + 320 * np.sin(TAU * 22 * t)
+    sig = np.sin(TAU * np.cumsum(np.maximum(120, f)) / SR)
+    grit = bp(colored(len(t), r, 0.0), 1200, 5200, 2) * 0.35
+    return (sig * 0.5 + grit) * np.sin(np.pi * t / 0.28) * 0.7
+
+
+def rain_bed(dur=4.0, r=None):
+    """Continuous stylized rain ambience for WeatherSystem('rain')."""
+    r = r if r is not None else rng(213)
+    n = ns(dur)
+    return bp(colored(n, r, 0.5), 420, 6800, 2) * 0.24
+
+
+def phone_notif():
+    """Modern two-tone smartphone notification ping."""
+    t1 = tt(0.18)
+    t2 = tt(0.32)
+    n1 = np.sin(TAU * 1046.5 * t1) * np.exp(-t1 / 0.06)
+    n2 = np.sin(TAU * 1318.5 * t2) * np.exp(-t2 / 0.11)
+    return np.concatenate([n1, n2]) * 0.5
+
+
+def camera_shutter(r=None):
+    """Crisp camera shutter click."""
+    r = r if r is not None else rng(214)
+    n = ns(0.14)
+    t = np.arange(n) / SR
+    c1 = bp(colored(n, r, 0.0), 1400, 6200, 2) * np.exp(-t / 0.008)
+    c2 = bp(colored(n, r, 0.0), 1100, 5200, 2) * np.exp(-np.maximum(0.0, t - 0.045) / 0.01) * (t >= 0.045)
+    return (c1 + c2 * 0.8) * 0.65
+
+
+def door_slam(r=None):
+    """Heavy door slam."""
+    r = r if r is not None else rng(215)
+    t = tt(0.35)
+    thump = np.sin(TAU * (110 * np.exp(-t / 0.04) + 42) * t) * np.exp(-t / 0.07)
+    wood = lp(colored(len(t), r, 1.0), 900, 2) * np.exp(-t / 0.06)
+    return (thump * 0.8 + wood * 0.6) * 0.78
+
+
+def engine_hum(dur=3.0, r=None, rpm=1.0):
+    """Warm cartoon vehicle engine idle / drive hum."""
+    r = r if r is not None else rng(216)
+    t = tt(dur)
+    f = 62.0 * rpm
+    sig = 0.55 * np.sin(TAU * f * t) + 0.35 * np.sin(TAU * f * 2.0 * t) + 0.2 * np.sin(TAU * f * 3.0 * t)
+    grit = lp(colored(len(t), r, 1.0), 340, 2) * 0.2
+    return (sig + grit) * 0.32
+
+
+def crowd(dur=2.5, r=None):
+    """General animated crowd chatter bed."""
+    r = r if r is not None else rng(217)
+    n = ns(dur)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for f0 in [340, 520, 780, 1150]:
+        mod = 0.55 + 0.45 * np.sin(TAU * r.uniform(1.5, 4.5) * t + r.uniform(0, TAU))
+        out += bp(colored(n, r, 1.0), f0 * 0.75, f0 * 1.35, 2) * mod * 0.22
+    return out
+
+
+def cheer(dur=1.8, r=None):
+    """Excited crowd cheer swell."""
+    r = r if r is not None else rng(218)
+    t = tt(dur)
+    env = np.minimum(1.0, t / 0.12) * np.exp(-np.maximum(0.0, t - 0.35) / 0.55)
+    return bp(colored(len(t), r, 0.5), 480, 3200, 2) * env * 0.65
+
+
+def gasp(r=None):
+    """Sharp collective crowd gasp before a shock / fail beat."""
+    r = r if r is not None else rng(219)
+    t = tt(0.36)
+    env = np.sin(np.pi * np.minimum(1.0, t / 0.28)) ** 1.4
+    return bp(colored(len(t), r, 0.2), 650, 2800, 2) * env * 0.62

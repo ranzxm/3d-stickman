@@ -1,34 +1,22 @@
-# Jebakan yang sudah pernah terjadi (dan solusinya)
+# Jebakan Umum & Solusinya (v3.0)
 
-## Render
-- **Still polos (hanya warna langit), tanpa error.** `@react-three/postprocessing` 3.x tidak menjalankan pass custom
-  (InkPass/LensBlur) dengan fiber 9 + Remotion 4.0.539. Solusi sudah di `Film.tsx`: composer manual dari
-  `postprocessing` (`EffectComposer` + `RenderPass` + `EffectPass`, half-float, MSAA 4) yang dirender di
-  `useFrame(..., 1)`. Uji cepat: `FILM_PROPS='{"post":{"comp":false}}'` mematikan semua post.
-- **"height prop must be an integer, but is 1439.964"**: skala 1.3333 tidak cukup presisi. Pakai
-  `1.3333333333333333` (render.mjs menerjemahkan "4/3").
-- **Disk penuh**: setiap bundle Remotion menyalin `public/` ke folder temp dan tidak dihapus. Arahkan TEMP/TMP ke
-  drive besar (`D:/remotion-tmp`, skrip sudah melakukannya) dan bersihkan `remotion-webpack-bundle-*` setelah
-  proyek selesai (tanya user dulu).
-- Remotion menulis track audio kosong: saat mux selalu `-map 0:v:0 -map 1:a:0`.
-- Still ke-1 dalam satu bundle lebih lambat (kompilasi shader + bangun dunia); render video tidak membangun ulang dunia per frame.
+## Render & Lingkungan
+- **Still polos (hanya warna langit) tanpa error:** Jangan memakai `@react-three/postprocessing` dengan R3F 9 + Remotion 4 (sudah dihapus dari `package.json` v3.0). Gunakan `FilmRoot.tsx` yang menjalankan `EffectComposer` manual di `useFrame(..., 1)`. Uji cepat tanpa post: `FILM_PROPS='{"post":{"comp":false}}'`.
+- **"height prop must be an integer, but is 1439.964":** Gunakan argumen skala `4/3` di `scripts/render.mjs` (dikonversi ke presisi penuh `4 / 3`).
+- **UTF-8 BOM pada Windows PowerShell 5.1:** `Set-Content -Encoding UTF8` di PowerShell 5.1 menambahkan BOM yang membuat Webpack gagal mem-parse `package.json`. Selalu gunakan `bun scripts/init.mjs` atau `[System.IO.File]::WriteAllText(..., New-Object System.Text.UTF8Encoding $false)`.
+- **Disk temp penuh:** `stills.mjs` dan `render.mjs` v3.0 otomatis membersihkan folder `remotion-webpack-bundle-*` di blok `finally` serta memakai `D:/remotion-tmp` (atau `os.tmpdir()` bila tidak ada drive `D:`).
+- **Chunk render basi setelah revisi:** `render.mjs` v3.0 menyertakan hash kode di nama chunk; gunakan flag `--clean` bila ingin menghapus chunk lama di `out/_chunks/`.
+- **Mux audio kosong:** Remotion menulis track audio sunyi → selalu mux dengan `-map 0:v:0 -map 1:a:0` (sudah otomatis di `render.mjs`).
 
-## Tampilan
-- **Sisi benda yang menghadap kamera ungu**: matahari kamera-relatif di depan (az kecil) → permukaan itu dalam
-  bayangan biru-ungu. Pakai az 120–150 (default 128) atau override per shot.
-- **Rumah menghalangi kamera**: pembangun set harus menerima `sightLines()` (setSight) supaya rumah di garis pandang
-  dibuang. Tambahkan kamera baru → still ulang, rumah lain mungkin ikut hilang/muncul.
-- **Kamera di dalam benda bergerak**: kapal yang berangkat melewati kamera kerumunan di detik 40 → frame ungu polos
-  (QA "pop"). Hitung jarak kamera ke lintasan benda, geser lintasan atau kamera.
-- **Benda berotasi mendadak**: yaw lintasan langsung dipakai saat benda mulai bergerak → buritan masuk ke dermaga.
-  Haluskan (`yaw × smooth(u / 0.18)`).
-- Kartu tokoh di atas lantai miring: posisi lewat transform benda + `roll`, kalau tidak mereka melayang.
-- Kabut terlalu tebal di shot udara (benda 100 m pucat) → fogNear 70.
+## Visual 3D, GLB & Terrain
+- **Sisi benda menghadap kamera gelap ungu (mode `toon2d`):** Matahari terlalu backlight (`az` kecil) → gunakan `az` 115–150°.
+- **Bangunan/karakter melayang di lereng terrain:** Selalu posisikan dengan `snapToTerrain(obj, heightFn, x, z)` dan beri `addFoundationPlinth()` di bawah bangunan pada tanah miring.
+- **Nama tulang atau klip animasi `.glb` tidak cocok:** Jalankan `bun run assets:inspect <file.glb>` dulu untuk melihat daftar `bones`, `animations`, dan `materials` eksak.
+- **Animasi `.glb` melompat acak saat render paralel Remotion:** Jangan memakai `mixer.update(delta)`! Selalu gunakan `RiggedCharacter.poseClip(name, t)` yang memanggil `mixer.setTime(sampleT)` deterministik per frame.
+- **Dinding interior menutupi kamera:** Gunakan `CutawayRoom` dan panggil `room.update(cam.position)` tiap frame.
+- **Benda berotasi mendadak di awal lintasan:** Haluskan transisi yaw dengan `yaw * smooth(u / 0.18)`.
+- **Kamera masuk ke dalam objek bergerak:** Cek lembar kontak `qa.py` — QA v3.0 akan menangkap frame solid polos (`polos_solid`) dan lompatan tak terencana (`pop_besar`).
 
-## Python / alat
-- faster-whisper: `decode_audio` gagal dengan PyAV baru → baca audio sendiri (scripts/stt.py). CUDA tanpa
-  `cublas64_12.dll` → CPU int8.
-- `instruments.pad(trem=...)` harus fungsi, bukan angka.
-- Di harness Bash ini, heredoc yang berisi backtick (template literal JS) bisa gagal diparse: tulis skrip Python
-  edit ke file dengan alat Write lalu jalankan, jangan heredoc.
-- File `.ts` sementara di dalam `out/` ikut di-typecheck: beri ekstensi `.txt`.
+## Python & Audio
+- **`faster-whisper` gagal decode PyAV baru:** `scripts/stt.py` sudah membaca audio langsung lewat `ffmpeg` → NumPy 16 kHz; bila CUDA tanpa `cublas64_12.dll`, otomatis jatuh ke CPU `int8`.
+- **Edit file JS/TS dari shell:** Selalu gunakan tool `write_file`/`edit_file` (jangan heredoc/inline string dengan backtick yang rawan rusak di shell).

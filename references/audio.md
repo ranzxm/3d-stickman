@@ -1,37 +1,27 @@
-# Audio: musik orisinal, SFX, mix
+# Audio — Musik Prosedural, Multi-Niche SFX & Mixing (`templates/audio/`)
 
-Semua disintesis sendiri dengan numpy/scipy (`dsp.py`, `instruments.py`, `sfx_gen.py`). Contoh lengkap:
-`film_audio.py` (Vasa): salin, ganti bagian "picture constants", musik, dan daftar event SFX.
+Seluruh audio disintesis secara deterministik (NumPy + SciPy, 48 kHz stereo) oleh `templates/audio/mixer.py` tanpa perlu
+file sampel berhak cipta.
 
-## Instrumen (instruments.py)
-`brass(f, dur, vel, r, kind="tuba"|"horn"|"stab"|"soft", fall=...)`, `glock`, `vibes`, `musicbox`, `triangle`,
-`fife`, `whistle`, `snare`, `snare_roll(t0, t1, v0, v1, r)` (daftar (t, vel)), `cymbal`, `timpani`, `brush`,
-`pluck` (pizzicato), `pad(freqs, dur, vel, r, att, rel, warm, detune, trem=TR(hz))`. `trem` harus fungsi waktu:
-pakai helper `TR(hz)` di film_audio.py. Nada: `I.m2f(midi)`.
+## 1. Standar Mixing & Loudness (`mixer.py`)
+- **VO (`voice/voice.wav`) tidak diubah gainnya** — dijadikan patokan loudness (`Lv` LUFS).
+- **Musik:** dinormalisasi ke **`Lv − 8.0 LU`**, lalu di-duck **`−3.0 dB`** secara otomatis saat ada bicara (membaca `voice/words.json` atau `voice/dialogue_timeline.json`).
+- **SFX:** dinormalisasi ke **`Lv − 14.0 LU`** (cukup tegas untuk benturan/komedi tanpa menenggelamkan dialog).
+- **Hening Dramatis (`mixer.silence_music(t0, t1)`):** Memutus musik total di Beat 5 (*deadpan HENING 1.2s*).
+- **Limiter:** Vectorized **4× oversampled true-peak limiter** pada **`−1.2 dBTP`** (lolos batas QA `≤ −1.0 dBTP`).
+- **Bus Kosong Aman:** Jika musik atau SFX kosong, mixer tidak crash dan tidak menghasilkan `NaN`/`-inf`.
 
-## SFX (sfx_gen.py)
-creak (kayu), clink, rattle, boot (langkah keras), column_stomp, chain_groan, whoosh, timber_tear, wood_crack,
-bubbles, splash_big, water_bed (air), vox/oof/whoa/babble/hurrah/applause (suara kerumunan sintetis), bird_chirps,
-crickets, breeze, flag_flutter, swing_squeak, push_thump, hammer_hit, stroll_step. Contoh tambahan di film_audio:
-`cannon` (dentuman), `thock` (ketukan kayu), `plop`, `crowd(dur)` (gumam banyak orang), `cheer`, `gasp`.
+## 2. Integrasi Otomatis dengan `out/shots.json` & `dialogue_timeline.json`
+`FilmAudioMixer(ROOT, fps=30)` otomatis membaca:
+- `out/shots.json` → mengambil `total` frame, menambahkan whoosh halus di tiap cut lewat `add_auto_cut_whooshes()`, dan menyelaraskan `kicks`.
+- `voice/words.json` / `voice/dialogue_timeline.json` → membuat kurva ducking presisi per kata/pembicara.
 
-## Musik per cerita
-- Satu tema orisinal (8 birama) yang dipakai ulang: pembuka megah, reprise saat harapan, versi hangat di penutup.
-- Bagian lain mengikuti emosi: pizzicato bergoyang untuk ketegangan, tremolo pad untuk ancaman, turunan kromatik
-  untuk bencana, music-box untuk penjelasan/anak, akord pompous untuk adegan resmi, sting lucu di punchline.
-- **Hening adalah alat**: matikan musik 1–1,5 s untuk lelucon datar (gate di bagian MIX).
-- Aksen musik (timpani, stab, simbal) di frame yang sama dengan kick kamera/benturan.
+## 3. Preset Genre (`arrange_genre`) & Katalog Instrumen (`instruments.py`)
+- **Preset Genre Siap Pakai:** `komedi_dialog`, `dokumenter_sejarah`, `sains_tech`, `nusantara`, `tegang_misteri`.
+- **Orkestra & Klasik:** `brass` (`tuba`, `horn`, `stab`, `soft`, `fall`), `glock`, `vibes`, `musicbox`, `triangle`, `fife`, `whistle`, `pluck`, `pad`, `snare`, `snare_roll`, `cymbal`, `timpani`, `brush`.
+- **Modern, Komedi & Nusantara (v3.0):** `kick`, `hihat`, `clap`, `sub_bass`, `piano`, `synth_lead`, `marimba`, `slide_whistle`, `gamelan`, `kendang`, `suling`.
 
-## Mix (bagian akhir film_audio.py)
-- VO dibaca dari `voice/voice.wav`, di-resample ke 48 kHz, **gain tidak diubah**.
-- Musik dinormalisasi ke (LUFS VO − 8), lalu ducking −3 dB pada setiap kata di words.json (+80 ms sebelum,
-  +150 ms sesudah, dihaluskan 120 ms).
-- SFX bus dinormalisasi ke (LUFS VO − 14).
-- Limiter look-ahead −1,2 dBTP, fade-in 20 ms, fade-out 1,2 s. Panjang tepat TOTAL / 30 detik.
-- Keluaran: `audio/out/mix.wav` + stem_voice/music/sfx + `cues.md` (daftar event + laporan loudness).
-- Hasil Vasa: VO −17,5 LUFS, musik −28,2, mix −17,4 LUFS, LRA 4,3, −1,2 dBTP.
-
-## Film panjang
-- Waktu proses naik linear (Vasa 90 s ≈ 4 menit). 10 menit ≈ 30–45 menit: jalankan di background.
-- Gumam kerumunan (`crowd`) mahal: batasi jumlah suara (8–14) dan durasi per adegan.
-- Simpan stem per bab kalau perlu revisi sebagian.
+## 4. Katalog SFX (`sfx_gen.py`) — Selaras 1:1 dengan `fx*`
+- **Benturan & Spektakel:** `explosion`, `cannon`, `glass_shatter`, `fire_crackle`, `thunder`, `zap`, `door_slam`, `timber_tear`, `wood_crack`, `hammer_hit`, `bolt_snap`, `chain_whip`.
+- **Komedi & Dialog:** `pop`, `boing`, `bonk`, `ding`, `buzzer`, `record_scratch`, `plop`, `thock`, `paper_rustle`, `cash_register`, `confetti_pop`, `oof`, `whoa`, `babble`, `gasp`, `cheer`, `applause`, `crowd`.
+- **Modern, Alam & Atmosfer:** `radar_ping`, `rain_bed`, `phone_notif`, `camera_shutter`, `engine_hum`, `whoosh`, `water_bed`, `splash_big`, `bubbles`, `breeze`, `bird_chirps`, `crickets`.

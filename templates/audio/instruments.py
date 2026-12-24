@@ -289,3 +289,127 @@ def pad(freqs, dur, vel=0.5, r=None, att=0.6, rel=0.9, warm=900.0, detune=7.0, t
     if trem is not None:
         out *= trem(t)[None, :]
     return out * env[None, :] * vel / np.sqrt(len(freqs) * 3)
+
+
+
+# ==============================================================================
+# v3.0 Multi-Niche Instruments (Modern / Tech / Comedy / Nusantara)
+# ==============================================================================
+def kick(dur=0.32, f0=145.0, f1=44.0, vel=1.0):
+    """Punchy modern electronic / pop kick drum."""
+    t = tt(dur)
+    f = f1 + (f0 - f1) * np.exp(-t / 0.032)
+    ph = TAU * np.cumsum(f) / SR
+    body = np.sin(ph) * np.exp(-t / 0.085)
+    click = np.sin(TAU * 1800 * t) * np.exp(-t / 0.004) * 0.25
+    return lp((body + click) * vel, 2600, 2)
+
+
+def hihat(dur=0.09, r=None, open_hat=False, vel=1.0):
+    """Crisp metallic hi-hat (closed or open)."""
+    r = r if r is not None else rng(11)
+    n = ns(dur)
+    t = np.arange(n) / SR
+    noise = hp(colored(n, r, 0.0), 6500, 3)
+    decay = 0.09 if open_hat else 0.018
+    return noise * np.exp(-t / decay) * vel * 0.38
+
+
+def clap(dur=0.18, r=None, vel=1.0):
+    """Layered handclap with short pre-flams."""
+    r = r if r is not None else rng(19)
+    n = ns(dur)
+    t = np.arange(n) / SR
+    raw = bp(colored(n, r, 0.0), 900, 3400, 2)
+    env = (
+        np.exp(-t / 0.006)
+        + 0.8 * np.exp(-np.maximum(0.0, t - 0.011) / 0.006) * (t >= 0.011)
+        + 0.9 * np.exp(-np.maximum(0.0, t - 0.022) / 0.042) * (t >= 0.022)
+    )
+    return raw * env * vel * 0.55
+
+
+def sub_bass(freq, dur, vel=1.0):
+    """Clean warm sub-bass with gentle 2nd harmonic."""
+    t = tt(dur)
+    sig = np.sin(TAU * freq * t) + 0.18 * np.sin(TAU * freq * 2.0 * t)
+    env = np.minimum(1.0, t / 0.015) * np.minimum(1.0, (dur - t) / 0.04)
+    return lp(sig * np.maximum(0.0, env) * vel * 0.55, 420, 2)
+
+
+def piano(freq, dur, vel=1.0):
+    """Warm percussive upright/electric piano tone."""
+    t = tt(dur)
+    sig = np.zeros_like(t)
+    for k, amp in [(1, 1.0), (2, 0.45), (3, 0.22), (4, 0.11), (5, 0.06)]:
+        if freq * k < SR * 0.45:
+            sig += amp * np.sin(TAU * freq * k * t) * np.exp(-t / (0.65 / k + 0.08))
+    env = np.minimum(1.0, t / 0.006) * np.minimum(1.0, np.maximum(0.0, (dur - t) / 0.05))
+    return lp(sig * env * vel * 0.42, 4800, 2)
+
+
+def synth_lead(freq, dur, vel=1.0):
+    """Bright stylized saw-square sci-fi / tech lead."""
+    t = tt(dur)
+    saw = 2.0 * ((freq * t) % 1.0) - 1.0
+    sq = np.sign(np.sin(TAU * freq * t))
+    sig = 0.65 * saw + 0.35 * sq
+    env = np.minimum(1.0, t / 0.012) * np.exp(-t / max(0.08, dur * 0.7))
+    return lp(sig * env * vel * 0.32, 3200, 2)
+
+
+def marimba(freq, dur=0.45, vel=1.0):
+    """Woody comedic / storybook marimba bar (fundamental + 4th harmonic)."""
+    t = tt(dur)
+    sig = np.sin(TAU * freq * t) * np.exp(-t / 0.12) + 0.24 * np.sin(TAU * freq * 4.0 * t) * np.exp(-t / 0.025)
+    att = np.minimum(1.0, t / 0.003)
+    return sig * att * vel * 0.55
+
+
+def slide_whistle(f0, f1, dur=0.45, vel=1.0):
+    """Classic cartoon slide whistle glissando (great for slapstick / comedy!)."""
+    t = tt(dur)
+    f = f0 * ((f1 / max(f0, 1.0)) ** (t / max(dur, 1e-4)))
+    ph = TAU * np.cumsum(f) / SR
+    sig = np.sin(ph) + 0.12 * np.sin(2.0 * ph)
+    env = np.minimum(1.0, t / 0.02) * np.minimum(1.0, np.maximum(0.0, (dur - t) / 0.04))
+    return sig * env * vel * 0.42
+
+
+def gamelan(freq, dur=1.4, vel=1.0):
+    """Indonesian bronze metallophone (saron / gender) with shimmering ombak detuned pair."""
+    t = tt(dur)
+    sig = (
+        0.55 * np.sin(TAU * freq * t)
+        + 0.45 * np.sin(TAU * (freq + 3.2) * t)
+        + 0.28 * np.sin(TAU * (freq * 2.76) * t) * np.exp(-t / 0.22)
+        + 0.14 * np.sin(TAU * (freq * 5.4) * t) * np.exp(-t / 0.08)
+    )
+    env = np.minimum(1.0, t / 0.003) * np.exp(-t / 0.52)
+    return sig * env * vel * 0.45
+
+
+def kendang(dur=0.24, r=None, tone="low", vel=1.0):
+    """Indonesian hand drum (kendang): 'low' = dung, 'high' = tak."""
+    r = r if r is not None else rng(71)
+    t = tt(dur)
+    if tone == "low":
+        f = 95.0 + 75.0 * np.exp(-t / 0.025)
+        body = np.sin(TAU * np.cumsum(f) / SR) * np.exp(-t / 0.095)
+        slap = bp(colored(len(t), r, 0.0), 300, 1400, 2) * np.exp(-t / 0.014) * 0.35
+        return (body + slap) * vel * 0.65
+    slap = bp(colored(len(t), r, 0.0), 1200, 4200, 2) * np.exp(-t / 0.018) * 0.55
+    ring = np.sin(TAU * 420.0 * t) * np.exp(-t / 0.032) * 0.35
+    return (slap + ring) * vel * 0.55
+
+
+def suling(freq, dur=1.2, r=None, vel=1.0):
+    """Breathy bamboo flute (suling Nusantara) with gentle vibrato."""
+    r = r if r is not None else rng(83)
+    t = tt(dur)
+    vib = 1.0 + 0.012 * np.sin(TAU * 5.4 * t) * np.minimum(1.0, t / 0.25)
+    ph = TAU * np.cumsum(freq * vib) / SR
+    tone = np.sin(ph) + 0.20 * np.sin(2.0 * ph) + 0.06 * np.sin(3.0 * ph)
+    breath = bp(colored(len(t), r, 0.0), freq * 0.8, min(SR * 0.42, freq * 3.5), 2) * 0.14
+    env = np.minimum(1.0, t / 0.08) * np.minimum(1.0, np.maximum(0.0, (dur - t) / 0.14))
+    return (tone + breath) * env * vel * 0.38

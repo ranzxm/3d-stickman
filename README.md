@@ -1,28 +1,20 @@
-# 3D Stickman v2.1 (`3d-stickman`)
+# 3D Stickman v3.0 (`3d-stickman`)
 
-Skill produksi video kartun **"tokoh stickman 2D berkepala kacang di dunia 3D berwarna"** memakai **Three.js + Remotion + sintesis audio Python** (gaya film bukti *Kapal Vasa 1628* — tinta ungu tua pada tokoh, garis tinta hitam pada dunia 3D, langit cerah/senja/mendung/malam, thin-lens DOF, kamera meluncur halus, `KICKS` benturan, ekspor hingga 2K).
-
-Repo ini khusus untuk **tahap Produksi & Render 3D**, dan dirancang **100% sinkron** dengan plugin praproduksi pendampingnya: **[`ranzxm/3d-stickman-naskah`](https://github.com/ranzxm/3d-stickman-naskah) v2.1** (Mode Dokumenter 1 Narator & Mode Cerita + Dialog Multi-Speaker, storyboard *Shot-by-Shot*, Studio GUI, dan Gemini Native TTS + `dialogue_timeline.json`).
+Skill produksi & mesin render film kartun 3D berbasis **Three.js + Remotion + Bun + sintesis audio Python** (output hingga 2K, 9:16 atau 16:9, durasi maks. 10 menit), sinkron penuh dengan plugin praproduksi **[`ranzxm/3d-stickman-naskah`](https://github.com/ranzxm/3d-stickman-naskah)**.
 
 ---
 
-## Apa yang Baru di v2.1?
+## Apa yang Baru di v3.0?
 
-Semua spesifikasi karakter, lip-sync dialog, efek, dan pencahayaan di katalog `3d-stickman-naskah` v2.1 tersedia **built-in** di `templates/film/` (100% kompatibel mundur dengan template *Kapal Vasa 1628*):
-
-| Komponen | Peningkatan v2.1 |
+| Area | Peningkatan v3.0 |
 | :--- | :--- |
-| **Lip-Sync & Multi-Speaker (`toon.ts` + `cast.ts`)** | Parameter `talk` (`0..1`) di `bodyFront` & `bodySide` yang mempertahankan ekspresi mata/alis, plus helper **`speakerAt()`**, **`talkAt()`** (4-level lip-sync ramah cache kanvas dari `voice/dialogue_timeline.json` & `words.json`), dan **`talkTiltAt()`** (anggukan kepala halus saat bicara). |
-| **Ekspresi Wajah (24 built-in)** | 14 ekspresi klasik + **10 baru v2.1**: `angry`, `furious` (+ urat marah pelipis), `sad`, `cry` (+ air mata), `confused` (alis asimetris), `smug`, `excited` (mata bintang emas), `love` (mata hati + blush), `sleepy`, `wink`. |
-| **Rambut & Topi (`toon.ts` — 39 built-in)** | 12 gaya rambut (`hair_spiky`, `hair_curly`, `hair_bun`, `hair_ponytail`, `hair_bob`, `hair_bald_tuft`, `hair_pompadour`, `hair_messy`, + v2.1: `hair_afro`, `hair_pigtails`, `hair_sidepart`, `hair_long`), 18 tutup kepala modern/profesi/budaya/tema (`hijab`, `hardhat`, `pilot_goggles`, `astronaut_helmet`, `chef_hat`, `beret`, `headphones`, `headband`, `fedora`, `mortarboard`, `turban`, `peci`, + v2.1: `blangkon`, `caping`, `cowboy`, `pirate_hat`, `wizard_hat`, `party_hat`), + 9 topi klasik. |
-| **Gaya Pakaian & Jubah (20 built-in)** | `lab_coat`, `suit_tie`, `bowtie`, `vest`, `overalls`, `apron`, `uniform_medals`, `hoodie`, `striped_shirt`, `suspenders`, `cape`, `sarung_batik`, `kebaya`, + v2.1: `tshirt_star`, `kimono`, `armor`, `tracksuit`, `doctor_scrubs`, `police_uniform`, `chef_double`. |
-| **Aksesoris Wajah (14 built-in)** | `beard`, `goatee`, `eyebrows_bushy`, `glasses_round`, `glasses_square`, `sunglasses`, `monocle`, `bandaid`, + v2.1: `blush`, `freckles`, `scar`, `eyepatch`, `face_mask`, `earrings`. |
-| **Properti Tangan (30 built-in)** | 20 prop v2.0 + **10 baru v2.1**: `phone`, `mic`, `umbrella`, `sword_prop`, `pan`, `book`, `gift`, `balloon`, `kite_spool`, `bowl`. |
-| **Gestur Lengan (13 built-in)** | 6 gestur klasik + **7 baru v2.1**: `cross` (bersedekap), `hips` (kacak pinggang), `facepalm`, `think`, `pray`, `wave_both`, `talk`. |
-| **Kerumunan Anti-Kloning** | Helper `diverseFolk(v, era)` (`modern`, `historic`, `worker`, `scientist`, `nusantara`) dengan 10 warna jenuh, 6 warna kulit `SKINS`, variasi rambut/topi (termasuk `blangkon`, `caping`, `hair_afro`, `hair_long`), pakaian, dan aksesoris wajah. |
-| **Efek Komik & Spektakel (36 `fx*`)** | 34 efek v2.0 + **2 baru v2.1**: **`fxAnger`** (urat marah komik berkedip) & **`fxHearts`** (hati melayang naik). |
-| **4 Preset Cahaya (`lights.ts` & `grade.ts`)** | `day`, `golden`, **`overcast`** (mendung/badai), dan **`night`** (malam berbulan + bloom emissive). |
-| **Mode Dokumenter & Cerita Berdialog (`SKILL.md`)** | Mendukung penuh alur 8-Beat Dokumenter maupun 5-Adegan Cerita & Dialog + Tata Bahasa Kamera Dialog (*Two-Shot*, *Shot-Reverse-Shot*). |
+| **Dual Visual Style (`FilmRoot.tsx`)** | **`stylized3d` (Default baru):** Stylized PBR ala Blender EEVEE (tanpa perlu Blender!) + PMREM soft sky IBL + soft PCF shadows + `PointLight`/`SpotLight` fisik + HDR Bloom + ACES Filmic. **`toon2d`:** Gaya klasik *Kapal Vasa* (`InkPass` + `TWO_TONE` + **8 lampu lokal toon**). |
+| **Pipeline Hybrid `.glb` (`engine/glb/` + `scripts/assets.mjs`)** | Loader `.glb` deterministik (`loadGLBKit`, `SkeletonUtils.clone`), `stylizeGLB()` (termasuk **skinned inverted-hull black outline** otomatis untuk karakter ber-tulang!), `RiggedCharacter` (`poseClip` deterministik, *bone sockets*, `recolorMaterials`, `mountFaceDecal`), plus CLI `bun scripts/assets.mjs sync` & `inspect` (parser biner `.glb` instan tanpa WebGL). |
+| **Kit Dunia 3D Modular (`engine/sets/`)** | `terrain.ts` (heightmap `terrainY`/`terrainNormal`, 5 preset bioma, `snapToTerrain`, `addFoundationPlinth`), `water.ts` (*Anisotropic Multi-Wave Fresnel* siang berkilau & malam reflektif), `foliage.ts` (*leaf-cluster* `InstancedMesh` + bayangan bercak daun asli + pohon pisang & rumput 3D), `weather.ts` (`rain`/`snow`/`leaves`/`fireflies`), `interior.ts` (`CutawayRoom` camera-aware). |
+| **Arsitektur Bersih & Perbaikan Bug Kritis** | Pemisahan total **`templates/engine/`** vs **`templates/starter/`** vs **`templates/examples/vasa/`**. Memperbaiki bug crossfade lighting, kebocoran VRAM (`dispose()` penuh + LRU `Pool`), optimasi bypass `LensBlur` saat `cInf < 0.25`, cache `untone()`, perbaikan UV `cardshade.ts`, dan transisi `FLASHES[]` / `fadeBlack` / `irisWipe`. |
+| **Ekspansi Karakter 2D (`engine/toon/`)** | Lip-sync berbasis **viseme fonem** (`visemeAt()` + `drawFaceOverlay()` bersama untuk karakter 2D & `.glb`), `bodyBack()` (tampak belakang), `bodyAction()` (`run`/`jump`/`kneel`/`lie`), dan **`animals.ts`** (`cat`, `dog`, `horse`, `bird`, `fish`, `cow`, `robot`). |
+| **Mesin Audio Multi-Niche (`templates/audio/`)** | Ekstrak `mixer.py` dengan **vectorized 4× oversampled true-peak limiter** (100× lebih cepat), safe empty-bus, auto-baca `shots.json` & `dialogue_timeline.json`, 5 preset genre (`nusantara`, `komedi_dialog`, `sains_tech`, `tegang_misteri`, `dokumenter_sejarah`), 11 instrumen baru (termasuk `gamelan`, `kendang`, `suling`, `piano`, `kick`, `synth_lead`, `marimba`), dan 20+ SFX baru 1:1 dengan `fx*`. |
+| **Pipeline Bun-First & QA Ketat (`scripts/`)** | `init.mjs` (scaffold lintas-OS), `export_shots.mjs` (otomatis buat `out/shots.json`), `stills.mjs` (`--shots` + browser reuse + cleanup), `render.mjs` (chunk hash aman revisi + browser reuse + cleanup), `qa.py` (pisahkan planned cuts vs `pop_besar`, deteksi frame solid `std < 0.015`, cek True Peak otomatis), `stt.py` (`--model`, `--device`, `--timeline`). |
 
 ---
 
@@ -30,59 +22,45 @@ Semua spesifikasi karakter, lip-sync dialog, efek, dan pencahayaan di katalog `3
 
 ```text
 3d-stickman/
-├── SKILL.md                  # Instruksi kerja 11 langkah produksi film
+├── SKILL.md                    # Panduan kerja 10 langkah v3.0 (Bun-first)
 ├── references/
-│   ├── mesin.md              # Peta file mesin & API lengkap toon.ts / lights.ts v2.0
-│   ├── kamera-cerita.md      # Formula 8-beat, tata bahasa kamera, film panjang
-│   ├── tampilan.md           # Nilai cahaya (4 preset), tinta, daftar cek still
-│   ├── audio.md              # Musik prosedural, SFX, dan mixing loudness
-│   └── jebakan.md            # Daftar bug umum & solusinya
+│   ├── glb-assets.md           # Panduan Hybrid .glb, CC0 packs, rig & bone sockets
+│   ├── mesin.md                # Peta templates/engine/, sets/, toon/, FilmRoot
+│   ├── kamera-cerita.md        # Formula 8-beat / 5-adegan dialog & multi-bab
+│   ├── tampilan.md             # 5 preset cahaya, stylized3d vs toon2d, cek QA still
+│   ├── audio.md                # mixer.py, genre, instrumen & SFX multi-niche
+│   └── jebakan.md              # Bug umum & solusinya
 ├── scripts/
-│   ├── stt.py                # Ekstrak timing kata (faster-whisper → words.json)
-│   ├── stills.mjs            # Render still cepat + contact sheet untuk QA visual
-│   ├── render.mjs            # Render MP4 per potongan 1 menit (resume-able) + mux audio
-│   └── qa.py                 # Cek frame hitam/beku/pop + loudness audio
+│   ├── init.mjs                # Scaffold proyek baru lintas-OS dari SCRIPT.md
+│   ├── assets.mjs              # Sync aset .glb CC0 + inspektor biner .glb instan
+│   ├── export_shots.mjs        # Ekspor otomatis out/shots.json dari story.ts
+│   ├── stills.mjs              # Render still cepat (browser reuse, --shots)
+│   ├── render.mjs              # Render MP4 per chunk (hash-safe, resume-able, mux)
+│   ├── stt.py                  # Ekstrak timing kata (faster-whisper + --timeline)
+│   └── qa.py                   # QA frame hitam/putih/polos/beku/pop + True Peak
 └── templates/
-    ├── project/              # Template Remotion + Three.js + TypeScript
-    ├── film/                 # Mesin 3D, shader tinta/DOF/grade, toon.ts v2.0, contoh Vasa
-    └── audio/                # Synthesizer DSP, instrumen, SFX, mixer film_audio.py
+    ├── project/                # Template Remotion + Three.js + Bun scripts
+    ├── engine/                 # Inti murni (FilmRoot, glb/, sets/, toon/, shaders)
+    ├── starter/                # Starter film bersih (tanpa hardcode Vasa)
+    ├── examples/vasa/          # Contoh referensi lengkap Kapal Vasa 1628
+    └── audio/                  # dsp.py, mixer.py, instruments.py, sfx_gen.py, film_audio.py
 ```
 
 ---
 
-## Prasyarat Sistem (Mesin Render)
+## Mulai Cepat (Bun)
 
-- **Node.js ≥ 22** (atau **Bun**)
-- **Python 3** + `numpy`, `scipy`, `faster-whisper`
-- **FFmpeg** di `PATH`
-- **GPU WebGL** (Windows memakai ANGLE; perkiraan render 2K di GTX 1050 Ti ≈ 0,5 detik/frame)
-
----
-
-## Cara Pasang Skill
-
-### 1. Antigravity
 ```powershell
-git clone https://github.com/ranzxm/3d-stickman.git "$env:USERPROFILE\.gemini\config\skills\3d-stickman"
+# 1. Buat proyek baru dari naskah SCRIPT.md
+bun scripts/init.mjs ../proyek-baru --from-script SCRIPT.md --style stylized3d --format 9:16
+cd ../proyek-baru
+bun install
+
+# 2. (Opsional) Sinkronkan starter aset .glb CC0 atau drop file .glb ke public/assets/glb/
+bun run assets:sync
+
+# 3. Cek typecheck, ekspor shots.json, lalu uji render still
+bun run typecheck
+bun run export:shots
+bun scripts/stills.mjs out/r1/v_ --shots 0.5
 ```
-
-### 2. OpenCode
-```powershell
-git clone https://github.com/ranzxm/3d-stickman.git "$env:USERPROFILE\.config\opencode\skills\3d-stickman"
-```
-
-### 3. Codex
-```powershell
-git clone https://github.com/ranzxm/3d-stickman.git "$env:USERPROFILE\.codex\skills\3d-stickman"
-```
-
-*(macOS / Linux: ganti `$env:USERPROFILE` menjadi `~`.)*
-
----
-
-## Alur Kerja Lengkap dengan `3d-stickman-naskah`
-
-1. **Praproduksi ([`ranzxm/3d-stickman-naskah`](https://github.com/ranzxm/3d-stickman-naskah)):**
-   - Cari ide (`ide-topik`) → Tulis/bedah naskah (`generate-naskah` / `bedah-naskah`) → Lolos QA (`analyze_script.ts`) → Buat audio `voice/voice.wav` lewat **3D Stickman Studio** (Gemini TTS / Google AI Studio).
-2. **Produksi (`ranzxm/3d-stickman` — repo ini):**
-   - Bawa folder proyek berisi `SCRIPT.md` + `VO_SHEET.md` + `voice/voice.wav` ke agen produksi → Jalankan `stt.py` → Bangun dunia/shot/cast memakai mesin `toon.ts` & `lights.ts` v2.0 → QA still → Sintesis musik & SFX (`film_audio.py`) → Render final MP4 2K!

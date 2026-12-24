@@ -1,12 +1,23 @@
 {
   "name": "stickman-film",
-  "version": "1.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "studio": "remotion studio", "typecheck": "tsc --noEmit" },
+  "scripts": {
+    "studio": "remotion studio",
+    "typecheck": "tsc --noEmit",
+    "assets:sync": "bun scripts/assets.mjs sync",
+    "assets:inspect": "bun scripts/assets.mjs inspect",
+    "export:shots": "bun scripts/export_shots.mjs",
+    "stills": "bun scripts/stills.mjs",
+    "render:preview": "bun scripts/render.mjs out/preview.mp4 0.5",
+    "render:1080p": "bun scripts/render.mjs out/final_1080p.mp4 1",
+    "render:2k": "bun scripts/render.mjs out/final_2k.mp4 4/3",
+    "qa": "python scripts/qa.py out/preview.mp4 out/qa_preview out/shots.json",
+    "stt": "python scripts/stt.py voice/voice.wav voice/words.json id"
+  },
   "dependencies": {
     "@react-three/fiber": "9.8.2",
-    "@react-three/postprocessing": "3.2.2",
     "@remotion/cli": "4.0.539",
     "@remotion/three": "4.0.539",
     "postprocessing": "6.39.6",
@@ -22,5 +33,7 @@
     "@types/three": "0.186.0",
     "typescript": "5.9.3"
   },
-  "overrides": { "zod": "4.6.7" }
+  "overrides": {
+    "zod": "4.6.7"
+  }
 }

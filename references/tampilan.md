@@ -1,38 +1,29 @@
-# Nilai tampilan + daftar cek still
+# Tampilan, 5 Preset Cahaya & Daftar Cek Still (v3.0)
 
-## Nilai yang sudah di template (ubah hanya dengan alasan)
-- **Cahaya day**: matahari az 128 / el 42 (dari belakang-samping kamera), lit [1.58,1.5,1.33], shade
-  [.30,.29,.36] (bayangan biru-ungu), langit #3373cc atas → #b8d0ec horizon, kabut = warna horizon 70→420 m.
-- **Golden**: matahari rendah (el 7–16), kunci oranye, bayangan violet-biru, langit #ffc47c → #8a6f8a, piringan
-  matahari + bloom. Untuk wajah, beri az 120–150 lewat `SUN_SHOT` supaya tidak gelap.
-- **Overcast**: langit abu-biru mendung (#c4cddb → #657792), cahaya difus lembut (`term: 0.36`), kontras bayangan lebih
-  halus, cocok untuk badai, ketegangan pra-bencana, atau adegan industri/cuaca suram.
-- **Night**: langit biru dongker dalam (#273a66 → #0b142d), cahaya bulan dingin (az 136 / el 34), piringan bulan + halo
-  halus, cocok untuk misi malam, eksperimen rahasia, atau antariksa (sumber emissive langsung bersinar lewat bloom).
-- **Albedo**: kayu oranye-cokelat hangat (#b36d38), merah #c4482c, biru #2f4f9a, emas #e8bc4c; dinding krem/oker/
-  terakota. Warna netral/kecokelatan pucat berubah ungu di bayangan → pakai yang lebih hangat dan jenuh.
-- **Tinta dunia**: #030303, 5,1 px dekat → 3,3 px jauh (di sisi pendek 1080). Kartu tokoh tidak digaris dunia
-  (layer NOINK), mereka punya tinta ungu tua sendiri (#241726), lebih tebal di sisi bayangan.
-- **Tokoh**: kepala kacang h/w .94, tinggi 3,5 kepala, tungkai garis, tangan titik tinta, tanpa blush, kedip
-  0,5–2,3 s, bob jalan 5 %, lean 1–7°, bayangan kontak rapat + ekor ke arah jauh dari matahari (siang).
-- **Lensa**: lihat kamera-cerita.md. Bloom hanya untuk emissive (threshold 1.0). Grain mati (memperbesar file).
-- **Post**: ink → lens pre → lens main → bloom → NEUTRAL tone map → grade; MSAA 4.
+## 1. Dual Visual Style (`src/videos/active/format.ts`)
 
-## Daftar cek setiap still
-1. Warna benda utama hangat dan terbaca (tidak ungu/lavender). Kalau ungu: matahari di belakang benda → ubah `az`.
-2. Tokoh utama terbaca: wajah tidak tertutup, ukuran cukup (MS: kepala ≥ 1/8 tinggi frame), ekspresi sesuai kata.
-3. Tidak ada benda tak dikenal di depan lensa (tepi frame), tidak ada kamera di dalam benda.
-4. Garis tinta ada di dunia, tidak ada garis di kartu tokoh / langit.
-5. Horizon/latar tidak kosong; shot udara tidak terlalu berkabut.
-6. Properti terbaca bentuknya (singa harus singa, perahu harus perahu); kalau ragu, perbesar atau ubah sudut.
-7. Teks/simbol di properti tidak terbaca sebagai bendera negara lain atau logo nyata.
-8. Untuk 9:16: subjek tidak terpotong di sisi kiri-kanan.
-9. Anti-monoton: setiap tokoh utama punya siluet rambut/topi & warna baju kontras berbeda; kerumunan tidak kloning.
-10. Efek `fx*` (`fxExplosion`, `fxSpeedLines`, `fxPaperFly`, dll.) memperkaya aksi tanpa menutupi wajah tokoh utama.
+| Gaya | Karakteristik | Cocok Untuk |
+| :--- | :--- | :--- |
+| **`"stylized3d"` (Default v3.0)** | Stylized PBR matte-halus ala Blender EEVEE + PMREM soft sky IBL + soft PCF shadows + `PointLight`/`SpotLight` fisik + HDR Bloom + ACES Filmic. **Tanpa garis tinta dunia**; garis hitam *inverted-hull* hanya pada karakter 3D `.glb`. | Cerita dialog modern/Nusantara, komedi kampung/kota, fiksi, animasi 3D sinematik memakai aset `.glb` + air Fresnel + dedaunan *leaf-cluster*. |
+| **`"toon2d"` (Klasik Vasa)** | Kartu tokoh 2D `engine/toon/` bergaris tinta ungu tua (`#34224a`), dunia 3D bergaris tinta hitam (`InkPass`), shading dua-nada `TWO_TONE` + 8 lampu lokal toon, color grade penuh. | Dokumenter sejarah/sains cepat tanpa aset `.glb` luar, gaya buku cerita/komik klasik ala *Kapal Vasa 1628*. |
 
-## Perangkap keterbacaan yang pernah terjadi
-- Figurehead singa yang digambar sederhana terbaca domba jantan → mane berduri, wajah, mulut mengaum, mahkota.
-- Layar perahu mainan sebagai bidang yang menghadap samping terlihat seperti garis → bidang layar tegak lurus ke kamera.
-- Perahu mainan setengah bola dilihat dari depan = mangkuk → perpanjang lambung, putar 3/4.
-- Hakim duduk di belakang meja hanya terlihat kepalanya → naikkan ke tinggi kursi (y + 0,42).
-- Asap transparan memperlihatkan moncong meriam di belakangnya seperti "mata" → asap lebih pekat.
+## 2. Lima Preset Cahaya (`engine/lights.ts`)
+- **`day`:** Langit biru cerah (`#3373cc` → `#b8d0ec`), matahari hangat (`az 128`, `el 42`), bayangan biru-ungu, air toska-biru berkilau.
+- **`golden`:** Matahari rendah (`az 132`, `el 16`), cahaya oranye emas, bayangan violet, piringan matahari + bloom emissive, rim emas di tokoh.
+- **`overcast`:** Langit abu-biru mendung (`#657792` → `#c4cddb`), cahaya difus lembut, cocok badai/hujan (`WeatherSystem("rain")`).
+- **`night`:** Langit biru dongker berbintang (`stars: 1.0`), bulan + halo, **lampu lokal** (fisik di `stylized3d`, 8 lampu toon di `toon2d`) + jendela/lampu HDR (> 1.0) memicu **Bloom**.
+- **`space`:** Langit hitam-indigo berbintang padat (`stars: 1.5`), kontras tinggi untuk adegan antariksa/bulan/roket.
+
+## 3. Karakter & Ekspresi (Berlaku untuk 3D & 2D)
+- **Anti-Monoton:** Setiap tokoh utama dalam 1 adegan wajib berbeda siluet rambut/topi, warna dominan pakaian, dan proporsi (`height`/`scale`).
+- **Pipi merona (`blush`):** Didukung secara opsional pada ekspresi ramah/komedi/romantis (`love`, `blush: true` di `toon/` maupun `drawFaceOverlay()`).
+- **Bayangan Kontak:** Setiap karakter/objek yang berdiri di tanah **wajib** memiliki bayangan jatuh (`castShadow` di 3D atau `softShadowBlob()` sejajar lereng di 2D) agar tidak tampak melayang.
+
+## 4. Daftar Cek QA Still (`out/r1/v_sheet.jpg`)
+Periksa setiap shot di contact sheet sebelum lanjut ke audio & render video:
+1. **Tidak ada benda menghalangi kamera** (gunakan `setSight` / `CutawayRoom`).
+2. **Tidak ada bangunan/karakter melayang di lereng** (gunakan `snapToTerrain()` & `addFoundationPlinth()`).
+3. **Framing sesuai format** (`9:16` menumpuk vertikal; `16:9` melebar horizontal — tokoh tidak terpotong di tepi frame).
+4. **Sisi benda menghadap kamera terbaca** (tidak gelap ungu rata karena backlight ekstrem; atur `az` 115–150°).
+5. **Lampu malam & Bloom seimbang** (jendela/bohlam menyala hangat tanpa *blow-out* putih total menutupi wajah tokoh).
+6. **Air & dedaunan natural** (riak horizontal tajam pada air Fresnel; bayangan bercak daun jatuh rapi di tanah/atap).
