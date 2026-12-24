@@ -109,6 +109,18 @@ function rotPts(pts: P2[], a: number, c: P2): P2[] {
   return pts.map((pt) => rotPt(pt, a, c));
 }
 
+/** Exact 2-bone 2D IK solver (keeps thigh & shin lengths 100% constant across every animation frame!). */
+function ik2D(hip: P2, ank: P2, l1: number, l2: number, bendDir: number): P2 {
+  const dx = ank[0] - hip[0], dy = ank[1] - hip[1];
+  const d = Math.max(8, Math.min(l1 + l2 - 0.5, Math.hypot(dx, dy)));
+  const cosA = Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)));
+  const a = Math.acos(cosA);
+  const base = Math.atan2(dy, dx);
+  // bendDir > 0 bends knee forward (+X); bendDir < 0 bends knee forward (-X)
+  const ang = base - bendDir * a;
+  return [hip[0] + l1 * Math.cos(ang), hip[1] + l1 * Math.sin(ang)];
+}
+
 function drawPath(g: CanvasRenderingContext2D, pts: P2[], close = true) {
   g.beginPath();
   pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
@@ -190,6 +202,23 @@ function drawTube(
   g.lineCap = "round";
   drawPath(g, poly, true);
   g.stroke();
+}
+
+/** Draws a 2-segment articulated limb (thigh -> knee -> ankle) via 2-Pass Union so knees bend crisply without rubber-hose sag! */
+function drawJointedLimb(
+  g: CanvasRenderingContext2D,
+  a: P2,
+  knee: P2,
+  b: P2,
+  wTop: number,
+  wMid: number,
+  wBot: number,
+  fill: string,
+  ol = 5.8
+) {
+  const seg1 = tubePoly(a, lerp2(a, knee, 0.5), knee, wTop, wMid, true).poly;
+  const seg2 = tubePoly(knee, lerp2(knee, b, 0.5), b, wMid, wBot, true).poly;
+  drawUnionShapes(g, [seg1, seg2], fill, ol);
 }
 
 /**
@@ -646,56 +675,123 @@ export function drawCartoonBody(p: Pen, o: CartoonOutfit, opts: CartoonOpts = {}
   let shR: P2 = [352, 464], elR: P2 = [382, 554], wrR: P2 = [388, 642], handR: HandKind = "relaxed";
   let armLFront = false, armRFront = false;
 
-  if (pose === "jump_joy") {
-    const bounce = Math.sin(two * ph) * 12;
-    hipY = 594 + bounce;
-    torsoLean = -3;
-    hipL = [272, hipY]; kneeL = [244, hipY + 136]; ankL = [184, hipY + 104]; pitchL = rad(28); dirL = -1;
-    hipR = [328, hipY]; kneeR = [356, hipY + 136]; ankR = [416, hipY + 104]; pitchR = rad(28); dirR = 1;
-    shL = [248, hipY - 166]; elL = [178, hipY - 216]; wrL = [116, hipY - 284]; handL = "open";
-    shR = [352, hipY - 166]; elR = [422, hipY - 216]; wrR = [484, hipY - 284]; handR = "open";
-  } else if (pose === "walk" || pose === "walk_wave") {
-    const s = Math.sin(two * ph);
-    const c = Math.cos(two * ph);
-    hipY = 632 - Math.abs(s) * 10;
-    torsoLean = 3 * dir;
-    hipL = [278, hipY]; hipR = [322, hipY];
-    // Natural 3/4 strolling cross-stride (front leg crosses cleanly in front of back leg!)
-    const stepX = 76;
-    const fxL = 300 - s * stepX * dir, fyL = sole - Math.max(0, -c) * 20;
-    const fxR = 300 + s * stepX * dir, fyR = sole - Math.max(0, c) * 20;
-    kneeL = [(hipL[0] + fxL) * 0.5 + dir * 24, (hipY + fyL) * 0.5 - 4];
-    kneeR = [(hipR[0] + fxR) * 0.5 + dir * 26, (hipY + fyR) * 0.5 - 4];
-    ankL = [fxL, fyL]; ankR = [fxR, fyR];
-    pitchL = c < 0 ? rad(-12) : rad(6);
-    pitchR = c > 0 ? rad(-12) : rad(6);
+  const L1 = 158, L2 = 158; // Constant thigh & shin lengths for crisp 2-bone IK
 
+  if (pose === "jump_joy") {
+    // True playful jump cycle: brief crouch anticipation -> spring up with tucked knees -> land!
+    const u = ((ph % 1) + 1) % 1;
+    const air = Math.max(0, Math.sin(u * Math.PI));
+    const lift = Math.pow(air, 0.85) * 68;
+    const crouch = u < 0.14 ? Math.sin((u / 0.14) * Math.PI) * 28 : 0;
+    hipY = 632 - lift + crouch;
+    torsoLean = -3 * Math.sin(two * u);
+    hipL = [272, hipY]; hipR = [328, hipY];
+    if (lift > 12) {
+      const k = Math.min(1, lift / 56);
+      ankL = [268 - 76 * k, sole - lift * 1.45 - 32 * k]; pitchL = rad(28 * k); dirL = -1;
+      ankR = [332 + 76 * k, sole - lift * 1.45 - 32 * k]; pitchR = rad(28 * k); dirR = 1;
+      kneeL = ik2D(hipL, ankL, L1, L2, -1);
+      kneeR = ik2D(hipR, ankR, L1, L2, 1);
+    } else {
+      ankL = [268, sole]; ankR = [332, sole];
+      kneeL = ik2D(hipL, ankL, L1, L2, -1);
+      kneeR = ik2D(hipR, ankR, L1, L2, 1);
+    }
+    const armUp = 0.55 + 0.45 * air;
+    shL = [248, hipY - 166]; elL = [lerp(212, 174, armUp), lerp(hipY - 96, hipY - 216, armUp)]; wrL = [lerp(186, 114, armUp), lerp(hipY - 40, hipY - 284, armUp)]; handL = "open";
+    shR = [352, hipY - 166]; elR = [lerp(388, 426, armUp), lerp(hipY - 96, hipY - 216, armUp)]; wrR = [lerp(414, 486, armUp), lerp(hipY - 40, hipY - 284, armUp)]; handR = "open";
+  } else if (pose === "walk" || pose === "walk_wave") {
+    // True 2-bone IK walk cycle: planted foot glides backward on ground, swing foot lifts & steps forward!
+    const walkLeg = (u0: number): { ank: P2; pitch: number } => {
+      const u = ((u0 % 1) + 1) % 1;
+      const stride = 152;
+      if (u < 0.5) {
+        const s = u / 0.5; // Ground stance: +stride/2 -> -stride/2
+        const x = 300 + dir * (stride * 0.5 - stride * s);
+        const pitch = s > 0.78 ? rad(((s - 0.78) / 0.22) * 22) : 0;
+        return { ank: [x, sole], pitch };
+      }
+      const s = (u - 0.5) / 0.5; // Swing arc forward
+      const x = 300 + dir * (-stride * 0.5 + stride * (s - Math.sin(two * s) / (two * 2.4)));
+      const y = sole - Math.sin(Math.PI * s) * 34;
+      const pitch = rad(18 * Math.sin(Math.PI * s) * (1 - 1.6 * s));
+      return { ank: [x, y], pitch };
+    };
+    const lLeg = walkLeg(ph);
+    const rLeg = walkLeg(ph + 0.5);
+    const bob = Math.abs(Math.sin(two * ph)) * 12;
+    hipY = 636 - bob;
+    torsoLean = (3.5 + Math.cos(two * ph * 2) * 1.2) * dir;
+    hipL = [282, hipY]; hipR = [318, hipY];
+    ankL = lLeg.ank; pitchL = lLeg.pitch;
+    ankR = rLeg.ank; pitchR = rLeg.pitch;
+    kneeL = ik2D(hipL, ankL, L1, L2, dir);
+    kneeR = ik2D(hipR, ankR, L1, L2, dir);
+
+    const sw = Math.sin(two * ph);
     shL = [248, hipY - 170]; shR = [352, hipY - 170];
     if (pose === "walk_wave") {
-      // Gently bent relaxed back arm (not stick-straight!) + curved waving front arm
-      elL = [194, hipY - 84]; wrL = [176, hipY + 12]; handL = "relaxed";
-      const wv = Math.sin(two * ph * 2) * 14;
+      elL = [200 - sw * 18 * dir, hipY - 82]; wrL = [184 - sw * 34 * dir, hipY + 10]; handL = "relaxed";
+      const wv = Math.sin(two * ph * 2) * 16;
       elR = [424, hipY - 176]; wrR = [472 + wv, hipY - 278]; handR = "open";
     } else {
-      elL = [220 - s * 22 * dir, hipY - 82]; wrL = [208 - s * 44 * dir, hipY + 10]; handL = "relaxed";
-      elR = [380 + s * 22 * dir, hipY - 82]; wrR = [392 + s * 44 * dir, hipY + 10]; handR = "relaxed";
+      elL = [226 + sw * 28 * dir, hipY - 82]; wrL = [218 + sw * 52 * dir, hipY + 8 - Math.max(0, sw) * 18]; handL = "relaxed";
+      elR = [374 - sw * 28 * dir, hipY - 82]; wrR = [382 - sw * 52 * dir, hipY + 8 - Math.max(0, -sw) * 18]; handR = "relaxed";
     }
   } else if (pose === "sprint") {
-    const s = Math.sin(two * ph);
-    const c = Math.cos(two * ph);
-    hipY = 648 - Math.abs(s) * 14;
-    torsoLean = 15 * dir;
-    hipL = [276, hipY]; hipR = [324, hipY];
-    // Dynamic bent knees on BOTH legs so front leg never looks like a stiff stick!
-    kneeL = [300 - dir * 58, hipY + 112];
-    ankL = [300 - dir * 142, hipY + 72 - c * 14]; pitchL = rad(58); dirL = dir;
-    kneeR = [300 + dir * 88, hipY + 108];
-    ankR = [300 + dir * 114, sole - 8]; pitchR = rad(-20); dirR = dir;
+    // True full-body 2-bone IK animated RUN CYCLE (both legs & arms alternate cleanly 180 deg with flight bounce!)
+    const runLeg = (u0: number): { ank: P2; pitch: number } => {
+      const u = ((u0 % 1) + 1) % 1;
+      const S = 232; // wide athletic running stride
+      if (u < 0.36) {
+        // Stance & powerful push-off on ground
+        const s = u / 0.36;
+        const x = 300 + dir * (S * 0.44 - S * 0.94 * s);
+        const y = sole - (s > 0.72 ? Math.pow((s - 0.72) / 0.28, 1.5) * 18 : 0);
+        const pitch = s < 0.2 ? rad(-14 * (1 - s / 0.2)) : s > 0.65 ? rad(((s - 0.65) / 0.35) * 38) : 0;
+        return { ank: [x, y], pitch };
+      }
+      // Airborne recovery: heel kicks up behind -> high knee drive forward -> foot reaches for landing
+      const s = (u - 0.36) / 0.64;
+      const x = 300 + dir * (-S * 0.50 + S * 0.94 * (0.5 - 0.5 * Math.cos(Math.PI * s)));
+      // Double-peaked arc: high kick behind (s~0.25) & tucked knee sweep (s~0.65)
+      const kickArc = Math.sin(Math.PI * s) * 98 + Math.sin(Math.PI * Math.min(1, s * 1.45)) * 28;
+      const y = sole - kickArc;
+      const pitch = rad(52 * (1 - s) - 22 * s);
+      return { ank: [x, y], pitch };
+    };
+    const lLeg = runLeg(ph);
+    const rLeg = runLeg(ph + 0.5);
+    // Double-frequency vertical flight bounce (highest mid-flight, lowest at foot contact!)
+    const flight = Math.abs(Math.sin(two * (ph - 0.18)));
+    hipY = 654 - flight * 34;
+    torsoLean = (13 + Math.sin(two * ph * 2) * 2.5) * dir;
+    hipL = [284, hipY]; hipR = [316, hipY];
+    ankL = lLeg.ank; pitchL = lLeg.pitch; dirL = dir;
+    ankR = rLeg.ank; pitchR = rLeg.pitch; dirR = dir;
+    kneeL = ik2D(hipL, ankL, L1, L2, dir);
+    kneeR = ik2D(hipR, ankR, L1, L2, dir);
 
-    shL = [252, hipY - 162]; shR = [352, hipY - 158];
-    elL = [252 - dir * 64, hipY - 116]; wrL = [252 - dir * 92, hipY - 46]; handL = "relaxed";
-    elR = [352 + dir * 36, hipY - 98]; wrR = [352 + dir * 94, hipY - 142]; handR = "fist";
-    armRFront = true;
+    // Opposite-phase athletic pumping arms (near arm always in front, far arm always behind -> zero layer-popping!)
+    const armPump = (sh: P2, swing: number): { el: P2; wr: P2 } => {
+      // swing in [-1 (back) .. +1 (front)]
+      const upperAng = rad(swing * 48 - 6) * dir;
+      const aL = 74, fL = 66;
+      const el: P2 = [sh[0] + Math.sin(upperAng) * aL, sh[1] + Math.cos(upperAng) * aL];
+      const foreAng = upperAng + rad(68 + Math.max(0, swing) * 22) * dir;
+      const wr: P2 = [el[0] + Math.sin(foreAng) * fL, el[1] + Math.cos(foreAng) * fL];
+      return { el, wr };
+    };
+    const sw = Math.cos(two * ph); // alternates smoothly opposite to legs
+    shL = [258, hipY - 162];
+    shR = [342, hipY - 160];
+    const pL = armPump(shL, -sw);
+    const pR = armPump(shR, sw);
+    elL = pL.el; wrL = pL.wr; handL = "fist";
+    elR = pR.el; wrR = pR.wr; handR = "fist";
+    // Consistent 3/4 depth: near arm stays cleanly in front of torso, far arm behind torso!
+    armRFront = dir > 0;
+    armLFront = dir < 0;
   } else if (pose === "shock_talk") {
     hipY = 646;
     torsoLean = -6 * dir;
@@ -743,30 +839,58 @@ export function drawCartoonBody(p: Pen, o: CartoonOutfit, opts: CartoonOpts = {}
   const hy = (hipL[1] + hipR[1]) * 0.5;
 
   if (isPants) {
-    // 2-Pass UNION of Waistband + Left Leg + Right Leg = ZERO hip/crotch seam lines!
+    // 2-Pass UNION of Waistband + Crisp 2-Segment Articulated Pant Legs = ZERO hip/knee seam lines!
     const waistPoly: P2[] = [
       [hipL[0] - 20, hy - 14], [hipR[0] + 20, hy - 14],
       [hipR[0] + 20, hy + 28], [cxHip, hy + 34], [hipL[0] - 20, hy + 28],
     ];
-    const legLPoly = tubePoly(hipL, kneeL, ankL, 42, 30, false).poly;
-    const legRPoly = tubePoly(hipR, kneeR, ankR, 42, 30, false).poly;
-    drawUnionShapes(g, [waistPoly, legLPoly, legRPoly], o.bottomCol, ol, () => {
-      // Soft cel shadow along outer-back side of pants
+    const l1 = tubePoly(hipL, lerp2(hipL, kneeL, 0.5), kneeL, 42, 36, true).poly;
+    const l2 = tubePoly(kneeL, lerp2(kneeL, ankL, 0.5), ankL, 36, 30, false).poly;
+    const r1 = tubePoly(hipR, lerp2(hipR, kneeR, 0.5), kneeR, 42, 36, true).poly;
+    const r2 = tubePoly(kneeR, lerp2(kneeR, ankR, 0.5), ankR, 36, 30, false).poly;
+    drawUnionShapes(g, [waistPoly, l1, l2, r1, r2], o.bottomCol, ol, () => {
       g.fillStyle = shade(o.bottomCol, 0.86);
       g.fillRect(dir > 0 ? 120 : cxHip + 22, hy - 20, 160, sole - hy + 40);
     });
-    // Tiny clean natural crotch/inseam tick (not a harsh cross-line!)
     g.strokeStyle = C_INK; g.lineWidth = ol * 0.78; g.lineCap = "round";
     drawPath(g, [[cxHip, hy + 32], [cxHip, hy + 16]], false); g.stroke();
-    // Sneakers on top of ankles
     drawSneaker(g, ankL, pitchL, dirL, shoeCol, ol * 0.92);
     drawSneaker(g, ankR, pitchR, dirR, shoeCol, ol * 0.92);
   } else {
-    // Exposed skin legs first, then seamless 2-Pass UNION shorts/skirt on top!
-    drawTube(g, hipL, kneeL, ankL, 28, 20, skin, ol, dirL);
-    drawTube(g, hipR, kneeR, ankR, 28, 20, skin, ol, dirR);
-    drawSneaker(g, ankL, pitchL, dirL, shoeCol, ol * 0.92);
-    drawSneaker(g, ankR, pitchR, dirR, shoeCol, ol * 0.92);
+    // Crisp 2-segment articulated skin legs (far leg first, near leg second) + sneakers + shorts attached cleanly to hips!
+    const farFirst: Array<[P2, P2, P2, number, number]> =
+      dir > 0
+        ? [[hipL, kneeL, ankL, pitchL, dirL], [hipR, kneeR, ankR, pitchR, dirR]]
+        : [[hipR, kneeR, ankR, pitchR, dirR], [hipL, kneeL, ankL, pitchL, dirL]];
+    for (const [h, k, a, pt, d] of farFirst) {
+      drawJointedLimb(g, h, k, a, 28, 24, 20, skin, ol);
+      drawSneaker(g, a, pt, d, shoeCol, ol * 0.92);
+    }
+    // Shorts stay locked to hip/thigh coordinates BEFORE torsoLean so shorts NEVER detach from thighs while sprinting!
+    if (isShorts) {
+      const waistPoly: P2[] = [
+        [hipL[0] - 20, hy - 14], [hipR[0] + 20, hy - 14],
+        [hipR[0] + 22, hy + 30], [cxHip, hy + 36], [hipL[0] - 22, hy + 30],
+      ];
+      const midL = lerp2(hipL, kneeL, 0.48);
+      const midR = lerp2(hipR, kneeR, 0.48);
+      const thighL = tubePoly(hipL, lerp2(hipL, midL, 0.5), midL, 48, 44, false).poly;
+      const thighR = tubePoly(hipR, lerp2(hipR, midR, 0.5), midR, 48, 44, false).poly;
+      drawUnionShapes(g, [waistPoly, thighL, thighR], o.bottomCol, ol, () => {
+        if (o.bottomStyle === "shorts_sport") {
+          g.strokeStyle = o.bottomAccent ?? "#f6f5f0";
+          g.lineWidth = 5.2;
+          drawPath(g, [hipL, midL], false); g.stroke();
+          drawPath(g, [hipR, midR], false); g.stroke();
+        } else {
+          g.strokeStyle = shade(o.bottomCol, 0.72);
+          g.lineWidth = 3.2;
+          drawPath(g, [[cxHip, hy - 4], [cxHip, hy + 22]], false); g.stroke();
+        }
+      });
+      g.strokeStyle = C_INK; g.lineWidth = ol * 0.75; g.lineCap = "round";
+      drawPath(g, [[cxHip, hy + 36], [cxHip, hy + 20]], false); g.stroke();
+    }
   }
 
   // ---- 2. Upper Body Transform (lean around pelvis) ----
@@ -778,32 +902,7 @@ export function drawCartoonBody(p: Pen, o: CartoonOutfit, opts: CartoonOpts = {}
     g.translate(-pivot[0], -pivot[1]);
   }
 
-  // Draw Seamless 2-Pass UNION Shorts or Skirt at hips (no seam between waist & thigh cuffs!)
-  if (isShorts) {
-    const waistPoly: P2[] = [
-      [hipL[0] - 20, hy - 14], [hipR[0] + 20, hy - 14],
-      [hipR[0] + 22, hy + 30], [cxHip, hy + 36], [hipL[0] - 22, hy + 30],
-    ];
-    const midL = lerp2(hipL, kneeL, 0.46);
-    const midR = lerp2(hipR, kneeR, 0.46);
-    const thighL = tubePoly(hipL, lerp2(hipL, midL, 0.5), midL, 48, 46, false).poly;
-    const thighR = tubePoly(hipR, lerp2(hipR, midR, 0.5), midR, 48, 46, false).poly;
-    drawUnionShapes(g, [waistPoly, thighL, thighR], o.bottomCol, ol, () => {
-      if (o.bottomStyle === "shorts_sport") {
-        g.strokeStyle = o.bottomAccent ?? "#f6f5f0";
-        g.lineWidth = 5.5;
-        drawPath(g, [lerp2(hipL, [hipL[0] - 20, hipL[1]], 0.7), lerp2(midL, [midL[0] - 18, midL[1]], 0.7)], false); g.stroke();
-        drawPath(g, [lerp2(hipR, [hipR[0] + 20, hipR[1]], 0.7), lerp2(midR, [midR[0] + 18, midR[1]], 0.7)], false); g.stroke();
-      } else {
-        g.strokeStyle = shade(o.bottomCol, 0.72);
-        g.lineWidth = 3.2;
-        drawPath(g, [[cxHip, hy - 4], [cxHip, hy + 22]], false); g.stroke();
-      }
-    });
-    // Subtle natural inseam V crease
-    g.strokeStyle = C_INK; g.lineWidth = ol * 0.75; g.lineCap = "round";
-    drawPath(g, [[cxHip, hy + 36], [cxHip, hy + 20]], false); g.stroke();
-  } else if (o.bottomStyle === "skirt") {
+  if (o.bottomStyle === "skirt") {
     const skirt: P2[] = [
       [hipL[0] - 16, hy - 12], [hipR[0] + 16, hy - 12],
       [hipR[0] + 58, hy + 195], [cxHip, hy + 206], [hipL[0] - 58, hy + 195],
@@ -846,11 +945,11 @@ export function drawCartoonBody(p: Pen, o: CartoonOutfit, opts: CartoonOpts = {}
   // Draw ALL back exposed skin arms BEFORE the unified garment so short sleeves cover their upper halves cleanly!
   if (!isLongSleeve) {
     if (!armLFront) {
-      drawTube(g, shL, elL, wrL, 25, 19, skin, ol * 0.92, -1);
+      drawJointedLimb(g, shL, elL, wrL, 24, 21, 18, skin, ol * 0.92);
       drawHand(g, elL, wrL, skin, handL, -1, ol * 0.88);
     }
     if (!armRFront) {
-      drawTube(g, shR, elR, wrR, 25, 19, skin, ol * 0.92, 1);
+      drawJointedLimb(g, shR, elR, wrR, 24, 21, 18, skin, ol * 0.92);
       drawHand(g, elR, wrR, skin, handR, 1, ol * 0.88);
     }
   }
@@ -935,7 +1034,7 @@ export function drawCartoonBody(p: Pen, o: CartoonOutfit, opts: CartoonOpts = {}
     } else {
       // Skin forearm starts cleanly at short sleeve cuff + crisp sleeve cuff rim line drawn over seam!
       const sleeveEnd = lerp2(sh, el, 0.64);
-      drawTube(g, sleeveEnd, el, wr, 23, 18, skin, ol * 0.92, side);
+      drawJointedLimb(g, sleeveEnd, el, wr, 22, 20, 18, skin, ol * 0.92);
       // Re-draw clean short-sleeve cuff edge on top so arm emerges INSIDE the sleeve!
       const dx = el[0] - sh[0], dy = el[1] - sh[1], l = Math.hypot(dx, dy) || 1;
       const nx = (-dy / l) * 18, ny = (dx / l) * 18;
